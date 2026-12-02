@@ -6,7 +6,9 @@ Diğer roller için ayrıntılı talimatlar: [`docs/veritabani/roller-arasi-tali
 
 ## Durum
 
-Migration'lar Supabase projesine (PostgreSQL 17; proje kimliği herkese açık depoya konmadı) **uygulandı** ve işlem içinde geri alınan senaryo testleriyle doğrulandı (tetikleyiciler, sert kısıtlar, RLS: ev sahibi / danışman / anon, model aktifleştirme ve geri alma, append-only tahmin kaydı). Güvenlik denetimi: 0 bulgu. Veritabanında yalnızca 81 il ve 7 taşınmaz türü var; test verisi bırakılmadı (2026-12-02'de salt-okunur yeniden doğrulandı).
+10 migration Supabase projesine (PostgreSQL 17; proje kimliği herkese açık depoya konmadı) **uygulandı** ve işlem içinde geri alınan senaryo testleriyle doğrulandı (tetikleyiciler, sert kısıtlar, RLS: ev sahibi / danışman / anon, model aktifleştirme ve geri alma, append-only tahmin kaydı). 2026-12-02'de ayrıca `models` Storage kovası eklendi ve **Hesaplayıcı'nın yazma yolu** gerçek DB'de `service_role` ve `postgres` rolleriyle denendi (bkz. `testler/`). Güvenlik denetimi: 0 bulgu. Veritabanında yalnızca 81 il, 7 taşınmaz türü ve boş bir `models` kovası var; test verisi bırakılmadı.
+
+Tarihli çalışma notları: [`docs/veritabani/not-defteri.md`](../docs/veritabani/not-defteri.md).
 
 ## Uygulama
 
@@ -37,7 +39,9 @@ update public.profiles set role = 'admin' where id = '<auth.users id>';
 | `…033951_rls_and_grants` | RLS politikaları ve yetki daraltma |
 | `…034206_move_role_helpers_to_private_schema` | `is_admin/is_staff/current_app_role` → `app_private` şeması (linter 0029) |
 | `…034400_price_history_changed_by_index` | `listing_price_history.changed_by` indeksi |
+| `…102732_models_storage_bucket` | Model dosyaları için özel `models` Storage kovası (JSON, ≤5 MB; politika yok → yalnızca `service_role`) |
 | `seed.sql` | Yalnızca yerel geliştirme için örnek veri (uzak projeye yüklenmedi) |
+| `testler/yazma_yolu_testi.py` | Hesaplayıcı'nın `db.py` yazma/okuma SQL'lerini gerçek parametrelerle çalıştıran, **işlemi geri alan** test SQL'i üretir (yalnızca numpy + pandas gerekir) |
 
 Dosya adlarındaki sürüm numaraları, uzak projede kayıtlı sürümlerle aynıdır (`supabase_migrations.schema_migrations`).
 
@@ -67,6 +71,7 @@ model_versions 1─N model_metrics        │
 8. **Kimlikler:** kullanıcıya dönük ve bölünebilir tablolarda `uuid`; konum ve günlük tablolarında `identity`. PG18+ kullanılırsa `gen_random_uuid()` → `uuidv7()` varsayılan değişikliği tek `ALTER COLUMN ... SET DEFAULT` ile yapılır.
 9. **Güvenlik:** tüm tablolarda RLS açık; tahmin yazımı yalnızca `service_role`. Rol, kayıt metaverisinden **alınmaz**; herkes `homeowner` başlar. Rol yardımcıları `app_private` şemasındadır (REST/RPC yüzeyinde görünmez); politikalarda `app_private.is_staff()` / `app_private.is_admin()` kullanılır. Tek ofis (tek kiracı) varsayımı.
 10. **Model sürümleri değişmez:** taslak dışındaki sürümün tanım alanları güncellenemez; geri alma = eski sürümü `activate_model_version()` ile yeniden aktifleştirmek.
+11. **Model dosyaları Storage'da:** özel `models` kovası, politikasız (yalnızca `service_role`). `artifact_path` önerisi `models/<ad>/<sürüm>.json`; DB biçimi denetlemez.
 
 ## Roller arası bağımlılıklar
 

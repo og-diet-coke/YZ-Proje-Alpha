@@ -7,10 +7,10 @@ Sütun adı/anlamı değişirse **yeni model sürümü gerekir**; bu yüzden şe
 
 ---
 
-## 0. Canlı durum (2026-12-02, yalnızca okuma sorgularıyla doğrulandı)
+## 0. Canlı durum (2026-12-02)
 
-- 9 migration uygulanmış; uzak projedeki sürüm numaraları `veritabani/supabase/migrations/` dosya adlarıyla aynı.
-- Veri: **81 il** ve **7 taşınmaz türü** var. İlçe, mahalle, sokak, taşınmaz ve ilan sayısı **0**.
+- **10 migration** uygulanmış (10.'su `models/` Storage kovası, 2026-12-02); uzak projedeki sürüm numaraları `veritabani/supabase/migrations/` dosya adlarıyla aynı.
+- Veri: **81 il**, **7 taşınmaz türü** ve **1 Storage kovası (`models`, boş)** var. İlçe, mahalle, sokak, taşınmaz, ilan, model ve tahmin sayısı **0** (aşağıdaki testler işlem içinde geri alındı, veri kalmadı).
 - `v_training_dataset` sütunları ile Hesaplayıcı'nın yazdığı dört tablonun (`model_versions`, `model_metrics`, `predictions`, `prediction_contributions`) sütunları Hesaplayıcı'nın `schema.py` / `db.py` beklentisiyle birebir uyumlu.
 - `floor_applicable = false` olan türler: `detached_house`, `villa`.
 
@@ -22,12 +22,12 @@ Sütun adı/anlamı değişirse **yeni model sürümü gerekir**; bu yüzden şe
 
 | # | Konu | Yanıt | Durum |
 |---|---|---|---|
-| 1 | Model dosyası depolama (`models/` kovası) | Öneri aşağıda (1.2). **Uygulanmadı**, denenmedi; kullanıcı onayı ile uygulanacak | Öneri hazır |
-| 2 | Servisin bağlanacağı DB rolü | Özel rol açılacaksa önce 1.3'teki uyarılar çözülmeli; karar gelene kadar kullanıcının verdiği bağlantı dizesiyle devam | Karar bekliyor |
+| 1 | Model dosyası depolama (`models/` kovası) | **Uygulandı** (migration `20261202102732_models_storage_bucket`) ve SQL düzeyinde denendi (1.2) | **Tamam** |
+| 2 | Servisin bağlanacağı DB rolü | Özel rol açılacaksa önce 1.3'teki uyarılar çözülmeli. Yazma yolu `service_role` ve `postgres` rolleriyle denendi, ikisinde de geçti (1.6); özel rol **denenmedi** | Karar bekliyor |
 | 3 | `v_training_dataset` sütun kararlılığı | Yeniden doğrulandı (bölüm 0). Ad/anlam değişikliği olursa önce `docs/` güncellenir | Teyitli |
-| 4 | Yazma yolunun gerçek DB'ye karşı testi | DB tarafında, **tek işlemde yapılıp bilerek geri alınan** bir testle yapılabilir (test verisi kalmaz). Kullanıcı onayı bekleniyor | Onay bekliyor |
+| 4 | Yazma yolunun gerçek DB'ye karşı testi | **Yapıldı** (2026-12-02, geri alınan işlemle; sonuçlar 1.6). Sürücü (psycopg) düzeyi hâlâ denenmedi | **Tamam (kısmen)** |
 
-### 1.2 Model dosyası kovası için öneri (UYGULANMADI, DENENMEDİ)
+### 1.2 Model dosyası kovası (UYGULANDI)
 
 ```sql
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -36,6 +36,11 @@ on conflict (id) do nothing;
 -- Politika eklenmez: storage.objects üzerinde RLS açıktır; politikasız kovaya
 -- yalnızca service_role erişir (tarayıcı/anon/authenticated erişemez).
 ```
+
+- Kova: **`models`**, özel, yalnızca `application/json`, en çok **5 MB**. `storage.objects` üzerinde hiç politika yok.
+- **Denenen (geri alınan işlemde, SQL düzeyinde):** `service_role` nesne yazıp okuyabildi; `authenticated` ve `anon` yazamadı (`42501`) ve hiçbir nesne göremedi.
+- **Denenmeyen:** Storage REST API ile gerçek dosya yükleme (anahtar gerektirir); 5 MB sınırı ve MIME kısıtının API'de uygulanışı.
+- **`artifact_path` kuralı (öneri):** `models/<ad>/<sürüm>.json` (ilk parça kova adı; Hesaplayıcı'nın testindeki biçim). DB bu biçimi **denetlemez**; Hesaplayıcı yükleyip yolu yazmalıdır.
 
 Sıra değişmez: model JSON'u **önce** yüklenir → `artifact_path` taslak kayda yazılır (taslak dışında değişmez) → metrikler → `activate_model_version(id)`.
 
@@ -74,9 +79,26 @@ Sıra değişmez: model JSON'u **önce** yüklenir → `artifact_path` taslak ka
 - `flag_outliers` satır başına `executemany` kullanır; hacim büyürse toplu güncellemeye çevrilebilir.
 
 **Henüz kanıtlanmamış**
-- Yazma yolu (`register_model`, `activate_model`, `write_prediction`, `write_listing_flags`) gerçek tetikleyici ve kısıtlara karşı **çalıştırılmadı** (madde 4). DB boş olduğu için eğitim de çalıştırılamaz.
+- Yazma yolunun **sürücü (psycopg) düzeyi**: parametre bağlama, `Jsonb` ve `list → text[]` uyarlaması gerçek sürücüyle denenmedi (aşağıdaki test SQL düzeyindedir).
+- Eğitim, gerçek veriyle çalıştırılamaz (DB boş); özel DB rolü; Storage REST yükleme.
 
-### 1.6 Değişiklik süreci
+### 1.6 Yazma yolu testi (2026-12-02, gerçek DB, geri alınan işlem)
+
+**Nasıl yapıldı:** [`veritabani/testler/yazma_yolu_testi.py`](../../veritabani/testler/yazma_yolu_testi.py), `hesaplayici/src/alpha_calc/db.py` fonksiyonlarını (`register_model`, `activate_model`, `write_prediction`, `write_listing_flags`, `read_*`) sahte bir bağlantıyla çağırır ve **onların kendi ürettiği SQL'i ve parametreleri** (sentetik veriyle eğitilmiş gerçek regresyon + yedek modelden) yakalayıp tek bir SQL betiğine çevirir. Betik gerçek DB'de **`service_role`** ve **`postgres`** rolleriyle ayrı ayrı çalıştırıldı; sonunda bilerek hata fırlatılarak işlem **geri alındı** (sonrasında tüm tablolar boş ve Storage kovası boş doğrulandı). Hesaplayıcı'nın hiçbir dosyası değiştirilmedi.
+
+| Adım | Sonuç (her iki rolde de aynı) |
+|---|---|
+| Regresyon modeli kaydı + 15 metrik (`validation`, `test`) | Geçti. `status=draft`, `algorithm=huber_ridge`, `artifact_path=models/price_sale/0.1.0.json` |
+| Yedek model kaydı + 7 metrik (`cv`) | Geçti |
+| Aktifleştirme → değiştirme → geri alma | Geçti. Önceki varsayılan `retired` oldu; eski sürüm yeniden aktifleştirilebildi |
+| 3 tahmin yazımı (`api` ×2, `advisor_ui` ×1) + 14 katkı | Geçti. Eksik/doldurulan alanlar ve uyarılar dizileri yazıldı |
+| `|Σ contribution_try − (predicted_price − baseline_price)|` | En çok **0,80 TRY** (yuvarlama düzeyi; DB kısıtı değil, bilgi) |
+| Uç değer bayrakları | Geçti. Otomatik dışlama yazıldı; **el ile dışlanmış kayda dokunulmadı**; `auto:` dışlama geri alınabildi; `ppm2_` dışındaki bayrak (`custom_flag`) korundu |
+| Okuma SQL'leri | Geçti. Beklenen tüm sütunlar var; eğitim kümesi el ile dışlananı içermiyor; işaretleme kümesi dışlananları da içeriyor; `property_types.floor_applicable` okunuyor |
+
+**Sınırlar (dürüst):** test **SQL anlamını** doğrular. Gerçek psycopg bağlantısıyla, bağlantı havuzu üzerinden ve `Jsonb`/dizi uyarlamasıyla çalıştırılmadı (bu ortamda psycopg yok). İlk gerçek çalıştırmada bir hata çıkarsa ifade ve hata kodu iletilmelidir. Test **sentetik** veriyle yapıldı. Test betiği şema veya `db.py` değiştiğinde yeniden üretilebilir: `python3 veritabani/testler/yazma_yolu_testi.py > yazma_yolu_testi.sql` (yalnızca numpy ve pandas gerekir).
+
+### 1.7 Değişiklik süreci
 
 Sütun adı/anlamı değişikliği → önce `docs/` notu → migration → **yeni model sürümü**. Bağımlı görünümler (`v_training_dataset` → `v_listing_features`) birlikte yeniden oluşturulur. Uygulanmış migration dosyası düzenlenmez.
 

@@ -1,6 +1,6 @@
 # Veri Tabanı Geliştiricisi Rolü — Konuşma Özeti
 
-Rol: **Veri tabanı geliştiricisi** · Dönem: 2026-11-11/12 → 2026-12-02 · Durum: **şema uygulandı, veri yüklenmedi**
+Rol: **Veri tabanı geliştiricisi** · Dönem: 2026-11-11/12 → 2026-12-02 · Durum: **şema + Storage kovası uygulandı, yazma yolu denendi, veri yüklenmedi**
 
 ## 1. Görev
 
@@ -11,8 +11,9 @@ Rol: **Veri tabanı geliştiricisi** · Dönem: 2026-11-11/12 → 2026-12-02 · 
 | Konu | Karar |
 |---|---|
 | Hedef veri tabanı | Kullanıcının Supabase projesi; migration'lar o projeye uygulandı |
-| Hesaplayıcı'nın bağlanma biçimi / depolama kovası | Kullanıcı karar verip ilgili role iletecek (açık) |
+| Hesaplayıcı'nın bağlanma biçimi (DB rolü) | Kullanıcı karar verip ilgili role iletecek (açık). Depolama kovası 2026-12-02'de kuruldu |
 | Depoya yükleme (2026-12-02) | Dosyalar, diğer rollere talimatlar ve özet `YZ-Proje-Alpha` deposuna; Hesaplayıcı'nın dosyalarına dokunulmaz |
+| Hesaplayıcı'nın SQL önerisi (2026-12-02) | `models/` Storage kovası **uygulansın**; Hesaplayıcı yazma yolu **gerçek DB'de denensin**; değişiklikler GitHub'a pushlansın; not tutulsun |
 
 ## 3. Yapılanlar
 
@@ -23,6 +24,8 @@ Rol: **Veri tabanı geliştiricisi** · Dönem: 2026-11-11/12 → 2026-12-02 · 
 5. Performans denetiminden bir indeks eklendi (`listing_price_history.changed_by`); kalan bulgular bilinçli bırakıldı (README).
 6. Yerel migration dosya adları uzak geçmişteki sürüm numaralarıyla eşitlendi.
 7. 2026-12-02: Hesaplayıcı'nın depodaki dosyaları **değiştirilmeden** incelendi; canlı şemayla uyumları salt-okunur sorguyla doğrulandı; talimatlar ve bu özet yüklendi.
+8. 2026-12-02: `models` Storage kovası migration olarak uygulandı (10. migration) ve geri alınan işlemde erişim testi yapıldı.
+9. 2026-12-02: Hesaplayıcı'nın `db.py` SQL'leri, gerçek parametrelerle, `service_role` ve `postgres` rolleriyle gerçek DB'de geri alınan işlemde çalıştırıldı (`veritabani/testler/yazma_yolu_testi.py`); tüm adımlar geçti, DB temiz bırakıldı.
 
 ## 4. Teknik kararlar (kısa kayıt)
 
@@ -50,16 +53,17 @@ Ayrıntı: [`veritabani/README.md`](../../veritabani/README.md).
 | Güvenlik denetimi | 0 bulgu (rol yardımcıları taşındıktan sonra) |
 | Analitik özet | Boş veride yenileme çağrısı hatasız çalıştı; gerçek veriyle denenmedi |
 | Yük / performans | **Denenmedi** (DB boş; "kullanılmayan indeks" bulguları bu yüzden beklenen) |
-| Hesaplayıcı yazma yolu | Gerçek DB'ye karşı **denenmedi** (onay bekliyor); sütun/kısıt uyumu statik ve salt-okunur incelendi |
+| Hesaplayıcı yazma yolu | Gerçek DB'de, her iki rolle, **geri alınan işlemde geçti** (model kaydı/aktifleştirme/geri alma, tahmin + katkı yazımı, uç değer bayrakları, okuma SQL'leri). **Sürücü (psycopg) düzeyi denenmedi**: SQL anlamı doğrulandı, parametre uyarlaması değil |
+| `models` Storage kovası | Uygulandı; `service_role` yazıp okudu, `anon`/`authenticated` erişemedi (SQL düzeyinde, geri alınan işlemde). Storage REST ile gerçek dosya yükleme **denenmedi** |
 | `seed.sql` | Yalnızca yerel geliştirme için; uzak projeye **yüklenmedi**, SQL'i bu ortamda çalıştırılmadı |
 
 ## 6. Açık maddeler
 
 1. İlçe/mahalle/sokak verisinin resmi kaynaktan (UAVT/AKS) yüklenmesi; staging tabloları hazır, yükleme betiği yok.
 2. İlk yönetici atanması (kayıttan sonra tek SQL).
-3. Model dosyası kovası (`models/`): öneri hazır, uygulanmadı.
-4. Hesaplayıcı'nın DB rolü kararı (RLS/`BYPASSRLS` notları için `roller-arasi-talimatlar.md` 1.3).
-5. Hesaplayıcı yazma yolunun geri alınan işlemle gerçek DB'ye karşı testi (onay bekliyor).
+3. ~~Model dosyası kovası (`models/`)~~ → **tamamlandı** (2026-12-02). Kalan: Storage REST ile gerçek yükleme denemesi (Hesaplayıcı tarafı, anahtar gerekir).
+4. Hesaplayıcı'nın DB rolü kararı (RLS/`BYPASSRLS` notları için `roller-arasi-talimatlar.md` 1.3). Özel rol denenmedi.
+5. ~~Hesaplayıcı yazma yolunun gerçek DB'de testi~~ → **tamamlandı** (SQL düzeyinde, 2026-12-02). Kalan: gerçek psycopg bağlantısıyla ilk çalıştırma.
 6. Mahalle özetinin düzenli yenilenmesi için `pg_cron` zamanlaması (yorum olarak hazır, kurulmadı).
 7. Çoklu tablo yazımı için RPC (taşınmaz + ilan).
 8. Gerekirse çok ofisli yapı (`organization_id`) ve çoklu para birimi (kur tablosu).

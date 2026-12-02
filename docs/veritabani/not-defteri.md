@@ -1,0 +1,38 @@
+# Veri Tabanı Rolü — Not Defteri
+
+Rol: **Veri tabanı geliştiricisi**. Tarihli, kısa kayıtlar; yeni kayıtlar en alta eklenir. Ayrıntı için: [`konusma-ozeti.md`](konusma-ozeti.md), [`roller-arasi-talimatlar.md`](roller-arasi-talimatlar.md), [`veritabani/README.md`](../../veritabani/README.md).
+
+Biçim: **Karar / Değişiklik / Gözlem / Açık**, ardından neden ve etkilenen roller.
+
+---
+
+## 2026-11-11/12 — Şema kuruldu
+- **Değişiklik:** 7 ana migration + 2 düzeltme (rol yardımcıları `app_private`'a taşındı; `changed_by` indeksi) uzak projeye uygulandı. Geri alınan işlemde senaryo testleri geçti; güvenlik denetimi 0 bulgu.
+- **Karar:** Taşınmaz ve ilan ayrı tablolar; `NULL` = bilinmiyor; imkânsız değer reddedilir, şüpheli değer işaretlenir; model sürümleri taslak dışında değişmez; tahmin kaydı ekleme-yalnız.
+
+## 2026-12-02 — Depo ve Hesaplayıcı incelemesi
+- **Değişiklik:** Dosyalar, talimatlar ve özet `YZ-Proje-Alpha` deposuna eklendi (`veritabani/`, `docs/veritabani/`).
+- **Karar:** Herkese açık depoya Supabase proje kimliği ve kişisel e-posta konmaz.
+- **Gözlem (Hesaplayıcı → Web):** `properties.missing_fields` (kayıt tamlığı) ile `predictions.missing_fields` (tahmin girdisi) **farklı kümelerdir**; arayüzde karıştırılmamalı.
+- **Gözlem:** Hesaplayıcı'nın 17 testi (çekirdek 13 + DB sözleşmesi 4) geçti; canlı şema sütunları `schema.py`/`db.py` ile uyumlu.
+
+## 2026-12-02 — `models` Storage kovası
+- **Değişiklik:** Migration `20261202102732_models_storage_bucket` uygulandı. Kova özel, yalnızca `application/json`, ≤5 MB; `storage.objects` üzerinde politika yok.
+- **Neden:** Hesaplayıcı'nın açık maddesi #1. `artifact_path` taslak dışında değişmediği için model dosyası önce yüklenmeli.
+- **Sonuç:** SQL düzeyinde (geri alınan işlemde) `service_role` yazdı/okudu; `anon` ve `authenticated` yazamadı (`42501`), nesne göremedi.
+- **Karar:** `artifact_path` önerisi `models/<ad>/<sürüm>.json`; DB biçimi denetlemez.
+- **Açık:** Storage REST ile gerçek yükleme denenmedi (Hesaplayıcı tarafı; anahtar gerekir).
+
+## 2026-12-02 — Hesaplayıcı yazma yolu testi
+- **Değişiklik:** `veritabani/testler/yazma_yolu_testi.py` eklendi: `db.py` fonksiyonlarının **kendi SQL'ini ve gerçek parametrelerini** yakalayıp tek bir geri alınan işlemde çalıştıran SQL üretir.
+- **Sonuç:** `service_role` ve `postgres` rollerinin ikisinde de **tüm adımlar geçti** — model kaydı (regresyon + yedek), aktifleştirme/değiştirme/geri alma, 3 tahmin + 14 katkı, uç değer bayrakları (el ile dışlamaya dokunulmadı, `auto:` dışlama geri alındı, `ppm2_` dışı bayrak korundu), okuma SQL'leri. DB sonrasında temiz doğrulandı.
+- **Gözlem:** `|Σ contribution_try − (predicted_price − baseline_price)|` ≤ 0,80 TRY (yuvarlama düzeyi).
+- **Sınır:** SQL anlamı doğrulandı; **psycopg sürücü düzeyi denenmedi** (bu ortamda psycopg yok). Test sentetik veriyle yapıldı.
+- **Etki (Hesaplayıcı):** `docs/hesaplayici/` altındaki belgeler #1 ve #4'ü hâlâ açık gösteriyor; Hesaplayıcı rolü kendi belgesini güncellemeli (bu rol onun dosyalarını değiştirmez).
+
+## Açık maddeler (2026-12-02)
+1. İlçe/mahalle/sokak verisi (UAVT/AKS) yüklenmedi.
+2. İlk yönetici henüz atanmadı (kayıttan sonra tek SQL).
+3. Hesaplayıcı DB rolü kararı; özel rol açılırsa `BYPASSRLS`/yetki/`auth.uid()` notları (talimatlar 1.3) ve gerçek DB'de deneme.
+4. Gerçek psycopg bağlantısıyla yazma yolunun ilk çalıştırması; Storage REST yükleme.
+5. Yönetici ve içe aktarma politikalarının testi; `pg_cron` ile mahalle özeti yenileme; taşınmaz + ilan için RPC.
