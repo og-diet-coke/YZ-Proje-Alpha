@@ -32,9 +32,10 @@ Rol: **Web tasarımcısı** · Başlangıç: 2026-12-03 · Durum: **teknoloji, b
 - Bu durum fiyat belirlendiği **anda ekranda uyarıyla** ev sahibine bildirilir (ör. "Önerilen aralığın üzerindeki fiyatlar aramalarda daha alt sıralarda gösterilir.").
 - Gerekecekler: ilanda `önerilen aralık ↔ istenen fiyat` ilişkisini tutan alan(lar), sıralama puanı, ev arayan için ilan listeleme ekranı.
 
-### 1.3 Önceki kararlarla çelişki (çözülecek)
+### 1.3 Önceki kararlarla çelişki: kiralık (çözüldü)
 
-- **Kiralık:** Daha önce "kiralık şimdilik kapsam dışı" kararı verilmişti (Hesaplayıcı ve DB belgeleri). Yeni tanımda ev sahibi kiralık için de fiyat aralığı alır. Şema destekliyor (`listing_type`, `model_versions.listing_type`) ama **kiralık model yok** ve kiralık eğitim verisi yok. Kullanıcıya soruldu.
+- **Kiralık:** Daha önce "kiralık şimdilik kapsam dışı" kararı verilmişti (Hesaplayıcı ve DB belgeleri). Yeni tanımda ev sahibi kiralık için de fiyat aralığı alır. Şema destekliyor (`listing_type`, `model_versions.listing_type`) ama **kiralık model yok** ve kiralık eğitim verisi yok.
+- **Karar (2026-12-03):** İlk sürümde **yalnızca satış**. Formda "Kiralık" seçeneği görünür ama "yakında" olarak pasif; kayıt yapısı ve akış kiralığa hazır kurulur, kira modeli gelince açılır.
 
 Değerlendirilip seçilmeyenler: Render (ücretsiz ama 15 dk boşta uyur, ~30–60 sn uyanma), Fly.io (Kasım 2026'da yeni ücretsiz plan duyuruldu, limitleri doğrulanmadı), Hugging Face Spaces (limitleri doğrulanmadı), Vite SPA / SvelteKit / Python tabanlı arayüzler.
 
@@ -58,6 +59,5 @@ Hesap/kart kurulumu kullanıcı tarafından yapılır; anahtar, proje kimliği v
 
 ## 4. Açık maddeler
 
-1. Kiralık tahmin ilk sürümde mi (bkz. 1.3)?
-2. GCP hesabı ve bütçe korumasının kurulumu (kullanıcı + rehberlik).
-3. `web/` iskeleti.
+1. GCP hesabı ve bütçe korumasının kurulumu (kullanıcı + rehberlik).
+2. `web/` iskeleti.

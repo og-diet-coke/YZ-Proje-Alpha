@@ -32,5 +32,5 @@ Bu belge diğer rollerin dosyalarını değiştirmez; istekler burada toplanır,
 
 - **Barındırma:** Google Cloud Run (kullanıcı kararı). Dockerfile, `PORT` ortam değişkeni, sırlar ortam değişkeni/Secret Manager ile; harcama koruması planı `konusma-ozeti.md` bölüm 2'de.
 - **Tahmin kaydı:** İlk sürüm akışı gayrimenkul kaydından tahmin ister → `property_id` ile tahmin + `write_prediction` bağlantısı + Supabase JWT doğrulaması **ilk sürüm için gerekli** (şu an `501`).
-- **Kiralık:** Kullanıcının yeni tanımı kira fiyat aralığını da içeriyor; kiralık model kararı bekleniyor (bkz. `konusma-ozeti.md` 1.3).
+- **Kiralık:** Kullanıcının yeni tanımı kira fiyat aralığını da içeriyor; **karar: ilk sürümde yalnızca satış**; kira modeli sonraki sürümde (bkz. `konusma-ozeti.md` 1.3).
 - Yanıtta **fiyat aralığı** (alt/üst) ve güven düzeyi zorunlu; ekranın ana öğesi aralık.
