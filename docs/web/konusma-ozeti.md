@@ -1,6 +1,6 @@
 # Web Tasarımcısı Konuşması — Özet
 
-Rol: **Web tasarımcısı** · Başlangıç: 2026-12-03 · Durum: **teknoloji ve barındırma kararlaştırıldı; kod yazılmadı**
+Rol: **Web tasarımcısı** · Başlangıç: 2026-12-03 · Durum: **teknoloji, barındırma ve ilk sürüm kapsamı kararlaştırıldı; kod yazılmadı**
 
 ## 1. Kullanıcı kararları
 
@@ -10,7 +10,31 @@ Rol: **Web tasarımcısı** · Başlangıç: 2026-12-03 · Durum: **teknoloji ve
 | Web barındırma | Vercel Hobby (ücretsiz, ticari olmayan kullanım) | 2026-12-03 |
 | Tahmin servisi (Hesaplayıcı) barındırma | **Google Cloud Run** (ücretsiz kota içinde; kredi kartı gerekli) | 2026-12-03 |
 | Harcama sınırı | Hedef **1–2 USD/ay**; kullanıcı sanal kartla ek denetim yapacak | 2026-12-03 |
-| İlk sürüm kapsamı | **Henüz kararlaştırılmadı** (sonraki adım) | — |
+| İlk sürüm kapsamı | Bkz. bölüm 1.1 | 2026-12-03 |
+
+### 1.1 İlk sürüm kapsamı (kullanıcı tanımı)
+
+**Uygulamanın konumu:** Emlak ofisinin sunduğu bir uygulama; birincil kullanıcı **ev sahibi**, ikincil kullanıcı **ev arayan**. "Danışman tarafı" ayrı bir panel değil, **tahmini fiyatı üreten taraftır** (Hesaplayıcı). İlk sürümde ayrı danışman akışı yok.
+
+**Ev sahibi akışı (ilk sürüm):**
+1. Kayıt olur (e-posta, telefon, şifre) ve giriş yapar.
+2. Satmak **veya kiralamak** istediği gayrimenkulün bilgilerini girer → **gayrimenkul kaydı** oluşur.
+3. Girilen bilgilerle Hesaplayıcı çalışır.
+4. Uygun **satış/kira fiyat aralığı** ev sahibine gösterilir (aralık, güven, özellik katkıları).
+
+**Konum verisi:** 81 il + ilçe + mahalle verisini **Veri tabanı geliştiricisi** internetteki kaynaklardan bulup DB'ye yükler; web bu sabit tablolardan okur (serbest metin yok).
+
+**Kullanıcı verisi (DB'de tutulacak):** giriş için e-posta, telefon, şifre; girilen gayrimenkul bilgileri; verilen tahminlerin kaydı; ileride oluşturulacak ilanlar.
+
+### 1.2 Geliştirme notu (ilk sürümde YOK — ilan aşaması)
+
+- Ev sahibi önerilen fiyatı **kabul ederse** ilanı sıralamada / önerilerde **daha üstte**; kabul etmeyip **daha yüksek** fiyat belirlerse **daha aşağıda** yer alır.
+- Bu durum fiyat belirlendiği **anda ekranda uyarıyla** ev sahibine bildirilir (ör. "Önerilen aralığın üzerindeki fiyatlar aramalarda daha alt sıralarda gösterilir.").
+- Gerekecekler: ilanda `önerilen aralık ↔ istenen fiyat` ilişkisini tutan alan(lar), sıralama puanı, ev arayan için ilan listeleme ekranı.
+
+### 1.3 Önceki kararlarla çelişki (çözülecek)
+
+- **Kiralık:** Daha önce "kiralık şimdilik kapsam dışı" kararı verilmişti (Hesaplayıcı ve DB belgeleri). Yeni tanımda ev sahibi kiralık için de fiyat aralığı alır. Şema destekliyor (`listing_type`, `model_versions.listing_type`) ama **kiralık model yok** ve kiralık eğitim verisi yok. Kullanıcıya soruldu.
 
 Değerlendirilip seçilmeyenler: Render (ücretsiz ama 15 dk boşta uyur, ~30–60 sn uyanma), Fly.io (Kasım 2026'da yeni ücretsiz plan duyuruldu, limitleri doğrulanmadı), Hugging Face Spaces (limitleri doğrulanmadı), Vite SPA / SvelteKit / Python tabanlı arayüzler.
 
@@ -34,6 +58,6 @@ Hesap/kart kurulumu kullanıcı tarafından yapılır; anahtar, proje kimliği v
 
 ## 4. Açık maddeler
 
-1. İlk sürüm kapsamı (akışlar, ekranlar).
+1. Kiralık tahmin ilk sürümde mi (bkz. 1.3)?
 2. GCP hesabı ve bütçe korumasının kurulumu (kullanıcı + rehberlik).
 3. `web/` iskeleti.
