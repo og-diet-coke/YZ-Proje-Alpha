@@ -1,7 +1,8 @@
 """Veri tabanı bağdaştırıcısı. Sütun adları canlı şemadan alındı (2026-11-18, Supabase projesi).
 
-DURUM: psycopg ortamda yoktu → bu modül SAHTE bağlantıyla birim testlendi (SQL yer tutucu sayısı,
-zorunlu sütunlar, şema anlık görüntüsüne uyum); GERÇEK veri tabanına karşı ÇALIŞTIRILMADI.
+DURUM: SAHTE bağlantıyla birim testlendi (SQL yer tutucu sayısı, zorunlu sütunlar, şema anlık
+görüntüsüne uyum). Yazma SQL'leri Veri tabanı rolü tarafından gerçek DB'de geri alınan işlemde denendi;
+psycopg sürücüsüyle GERÇEK veri tabanına karşı henüz ÇALIŞTIRILMADI.
 Bağlantı: doğrudan PostgreSQL (psycopg 3). Bağlantı dizesi ve service_role asla depoya/tarayıcıya konmaz.
 """
 from __future__ import annotations
@@ -69,6 +70,46 @@ def read_listings_for_flagging(conn, listing_type: str = "sale") -> pd.DataFrame
     df["target_price"] = df["final_price"].where(df["final_price"].notna(), df["price"])
     df["target_kind"] = df["final_price"].notna().map({True: "final", False: "asking"})
     return df
+
+
+# --- API için okuma: taşınmaz (sahiplik denetimli) + aktif model --------------------------------
+# Servis RLS'i atlayan bir rolle bağlandığı için sahiplik KODDA denetlenir. Koşul, DB'deki
+# properties_select politikasının birebir aynısıdır: sahibi / oluşturanı / personel (advisor, admin).
+PROPERTY_FEATURE_COLS = ["id", "district_id", "neighborhood_id", "street_id", "property_type_code",
+                         "gross_area_m2", "net_area_m2", "building_age", "floor"]
+PROPERTY_SQL = f"""select {', '.join('p.' + c for c in PROPERTY_FEATURE_COLS)}
+  from public.properties p
+ where p.id = %s
+   and (p.owner_id = %s or p.created_by = %s
+        or exists (select 1 from public.profiles s where s.id = %s and s.role in ('advisor', 'admin')))"""
+
+ACTIVE_MODEL_SQL = """select id, name, version, artifact_path
+  from public.model_versions
+ where listing_type = %s and status = 'active' and is_default
+ limit 1"""
+
+
+def read_property_for_user(conn, property_id: str, user_id: str) -> dict | None:
+    """Kullanıcının görmeye yetkili olduğu taşınmazı döndürür; yoksa VEYA yetkisi yoksa None
+    (ikisi ayırt edilmez → başkasının kaydının varlığı sızdırılmaz)."""
+    with conn.cursor() as cur:
+        cur.execute(PROPERTY_SQL, (property_id, user_id, user_id, user_id))
+        row = cur.fetchone()
+    if row is None:
+        return None
+    rec = dict(zip(PROPERTY_FEATURE_COLS, row))
+    for k in ("gross_area_m2", "net_area_m2"):  # numeric → Decimal; çekirdek float bekler
+        if rec[k] is not None:
+            rec[k] = float(rec[k])
+    rec["id"] = str(rec["id"])
+    return rec
+
+
+def read_active_model(conn, listing_type: str = "sale") -> dict | None:
+    with conn.cursor() as cur:
+        cur.execute(ACTIVE_MODEL_SQL, (listing_type,))
+        row = cur.fetchone()
+    return None if row is None else {"id": str(row[0]), "name": row[1], "version": row[2], "artifact_path": row[3]}
 
 
 # --- Model kaydı: taslak → metrikler → aktifleştir ---------------------------------------------

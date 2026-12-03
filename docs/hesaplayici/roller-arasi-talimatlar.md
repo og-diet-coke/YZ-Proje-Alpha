@@ -1,6 +1,6 @@
 # Hesaplayıcı → Diğer Roller: Talimatlar ve Bağımlılıklar
 
-Kaynak rol: **Hesaplayıcı** · Tarih: 2026-12-02 · Kod: [`hesaplayici/`](../../hesaplayici/) (taslak v0.3)
+Kaynak rol: **Hesaplayıcı** · Tarih: 2026-12-02, güncelleme 2026-12-03 · Kod: [`hesaplayici/`](../../hesaplayici/) (taslak v0.4)
 
 Bu belge, Hesaplayıcı katmanının diğer rollerden beklediklerini ve onlara sunduklarını tek yerde toplar.
 Sütun adı/anlamı değişirse **yeni model sürümü gerekir**; bu yüzden DB tarafındaki değişiklikler önce buraya not edilmelidir.
@@ -14,8 +14,10 @@ Sütun adı/anlamı değişirse **yeni model sürümü gerekir**; bu yüzden DB 
 | # | Konu | Neden | Durum |
 |---|---|---|---|
 | 1 | **Model dosyası depolama:** Supabase Storage'da özel bir kova (öneri: `models/`) oluşturulması ve yazma yetkisinin yalnızca `service_role`'e verilmesi | `model_versions.artifact_path` taslak dışında değişmez; model JSON'u **önce** yüklenmeli, yol taslağa yazılmalı. Free planda 1 GB depolama yeterli (model ≈ 10 KB düzeyinde) | **Açık** (kullanıcı ilgili role iletecek) |
-| 2 | Hesaplayıcı servisinin bağlanacağı **DB rolü** | Şimdilik `service_role` varsayımı; daha dar yetkili özel rol (yalnızca gerekli tablolara yazma) tercih edilir | **Açık** |
+| 2 | Hesaplayıcı servisinin bağlanacağı **DB rolü** | Şimdilik `service_role` varsayımı; daha dar yetkili özel rol (yalnızca gerekli tablolara yazma) tercih edilir. v0.4 ek olarak `properties` (okuma) ve `profiles.role` (okuma) gerektirir; sahiplik kodda denetlenir | **Açık** |
 | 3 | `v_training_dataset` sütunlarının kararlılığı | `hesaplayici/src/alpha_calc/schema.py` bu adlara bağlı (aşağıya bakın) | Teyitli (2026-11-18 canlı şema) |
+| 5 | **Gerçek ilçe/mahalle verisi** | `properties.neighborhood_id` zorunlu → konum yüklenmeden ev sahibi taşınmaz kaydedemez, tahmin akışı başlayamaz | **Açık (öncelikli)** |
+| 6 | Migration'ların yerel PostgreSQL'de denenmesi | `hesaplayici/scripts/yerel_pg/` Supabase `auth`/`storage` nesnelerini taklit ederek 10 migration'ı yerelde sorunsuz uyguladı (2026-12-03). DB rolü isterse kendi testlerinde kullanabilir | Bilgi |
 | 4 | Gerçek veriyle yazma yolunun testi | `db.py` yazma SQL'leri yalnızca **sahte bağlantıyla** denendi; gerçek tetikleyiciler/kısıtlar altında henüz denenmedi | **Açık** |
 
 ### 1.2 Hesaplayıcı'nın okuduğu / yazdığı nesneler
@@ -53,7 +55,19 @@ Sütun adı/anlamı değişirse **yeni model sürümü gerekir**; bu yüzden DB 
 
 ### 2.1 Tahmin API sözleşmesi (`POST /v1/predict`)
 
-İstek gövdesi:
+**Ana akış (2026-12-03):** ev sahibi taşınmazı Supabase'e kaydeder (`properties`, `owner_id = auth.uid()`), sonra
+yalnızca kimliğini gönderir:
+
+```json
+{ "property_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc" }
+```
+
+Başlık: `Authorization: Bearer <Supabase access_token>`. Diğer alanlar gönderilse de **yok sayılır**; değerler DB'den okunur.
+Tahmin kaydedilir; yanıtta ek olarak `saved: true`, `prediction_id`, `property_id` döner. Taşınmaz yoksa veya
+kullanıcının değilse **404 `property_not_found`** (ikisi ayırt edilmez). Geçmiş tahminler web'den doğrudan
+`predictions` / `prediction_contributions` tablolarından okunabilir (RLS: kullanıcı yalnızca kendininkini görür).
+
+**"Ya olursa" (kaydetmeden):** değerler gövdede:
 
 ```json
 {
@@ -108,9 +122,10 @@ Katkılar için: Σ `try_effect` = `price − base_price`.
 
 ### 2.5 Henüz hazır olmayanlar
 
-- **Kimlik doğrulama:** API şu an `ALPHA_DEV=1` olmadan `501` döner (kapalı-başarısız). Supabase JWT doğrulaması Hesaplayıcı tarafında yapılacak; web'in `Authorization: Bearer <jwt>` göndermesi yeterli olacak.
-- **`property_id` ile tahmin + kayıt:** `501`. Şimdilik değerler gövdede gönderilir.
-- **Barındırma yeri** kararlaştırılmadı (yerelde geliştiriliyor). Web tarafı taban URL'yi yapılandırılabilir tutmalı.
+- ~~Kimlik doğrulama `501`~~ → **yapıldı (v0.4)**: Supabase JWT; anahtarsız/geçersiz → `401 unauthorized`.
+- ~~`property_id` ile tahmin + kayıt `501`~~ → **yapıldı (v0.4)**, yerelde gerçek şemaya karşı denendi; uzak DB'de henüz denenmedi.
+- **Barındırma:** Google Cloud Run (kullanıcı kararı, 2026-12-03). Soğuk başlangıçta ilk yanıt birkaç saniye sürebilir; taban URL yapılandırılabilir olmalı. Tarayıcıdan doğrudan çağrı için web adresi `ALPHA_CORS_ORIGINS`'e eklenir.
+- Diğer hata kodları: `503 db_not_configured` / `db_unavailable` / `model_unavailable` / `auth_not_configured` → "hizmet geçici olarak kullanılamıyor" ekranı; `503 no_model` → "veri toplanıyor".
 - `service_role` anahtarı **asla tarayıcıya gitmez**; yalnızca Hesaplayıcı servisinde durur.
 
 ---

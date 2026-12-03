@@ -80,3 +80,43 @@ def test_flag_sql_placeholders_and_manual_exclusion_guard():
     _, sql, rows = conn.log[0]
     assert _placeholders(sql) == len(rows[0]) == 4
     assert "like 'auto:%%'" in sql and "not like 'ppm2" in sql         # el ile dışlamaya dokunma; yalnızca ppm2_ bayrakları
+
+
+class RowCur(FakeCur):
+    def __init__(self, log, row): super().__init__(log); self.row = row
+    def fetchone(self): return self.row
+
+
+class RowConn(FakeConn):
+    def __init__(self, row): super().__init__(); self.row = row
+    def cursor(self): return RowCur(self.log, self.row)
+
+
+def test_read_property_enforces_same_rule_as_rls():
+    from decimal import Decimal
+    row = ("aaaaaaaa-0000-0000-0000-000000000001", 3, 14, None, "apartment", Decimal("120.00"), Decimal("104.50"), 8, 4)
+    conn = RowConn(row)
+    rec = db.read_property_for_user(conn, "pid", "uid")
+    _, sql, params = conn.log[0]
+    assert _placeholders(sql) == len(params) == 4 and params == ["pid", "uid", "uid", "uid"]
+    # properties_select politikasıyla aynı: sahibi / oluşturanı / personel
+    assert "p.owner_id = %s" in sql and "p.created_by = %s" in sql and "('advisor', 'admin')" in sql
+    assert rec["gross_area_m2"] == 120.0 and isinstance(rec["net_area_m2"], float) and rec["district_id"] == 3
+    assert set(db.PROPERTY_FEATURE_COLS) <= PROPERTIES_LIVE_COLS
+    assert db.read_property_for_user(RowConn(None), "pid", "uid") is None
+
+
+def test_read_active_model_query():
+    conn = RowConn(("mv", "price_sale", "0.1.0", "models/price_sale/0.1.0.json"))
+    mv = db.read_active_model(conn)
+    _, sql, params = conn.log[0]
+    assert params == ["sale"] and "status = 'active'" in sql and "is_default" in sql
+    assert mv["artifact_path"].startswith("models/")
+
+
+# properties sütunları (migration 20261112033855, canlı şemada uygulanmış hâli)
+PROPERTIES_LIVE_COLS = {"id", "province_id", "district_id", "neighborhood_id", "street_id", "address_detail", "latitude",
+                        "longitude", "property_type_code", "gross_area_m2", "net_area_m2", "building_age",
+                        "construction_year", "floor", "floor_label", "building_total_floors", "attributes",
+                        "missing_fields", "completeness", "quality_flags", "owner_id", "created_by", "created_at",
+                        "updated_at"}

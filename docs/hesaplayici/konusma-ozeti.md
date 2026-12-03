@@ -1,6 +1,6 @@
 # Hesaplayıcı Rolü — Konuşma Özeti
 
-Rol: **Hesaplayıcı** · Dönem: 2026-11-18 → 2026-12-02 · Durum: **taslak v0.3**
+Rol: **Hesaplayıcı** · Dönem: 2026-11-18 → 2026-12-03 · Durum: **taslak v0.4**
 
 ## 1. Görev
 
@@ -13,8 +13,9 @@ modelleme, istatistik ve tahmin servisi katmanını tasarlamak; ön taslak oluş
 |---|---|
 | Dil / API | **Python + FastAPI** |
 | Soğuk başlangıç (veri yok) | **Yedek istatistik tahmini + geliştirme için sentetik veri üreticisi** |
-| Barındırma | **Karar verilmedi**; önce yerelde geliştirme |
-| Kiralık ilanlar | **Şimdilik yapılmayacak**; uygulamanın ilerleyen safhalarında eklenebilir |
+| Barındırma | **Google Cloud Run** (2026-12-03; web konuşmasında karar verildi, hedef ≤1–2 USD/ay, bkz. `docs/web/konusma-ozeti.md`) |
+| Kiralık ilanlar | **Şimdilik yapılmayacak**; ilk sürümde yalnızca satış (2026-12-03'te yeniden teyit) |
+| Eğitim verisi (2026-12-03) | Herkese açık veri seti aranacak; bulunamazsa hattın çalıştığını görmek için **sentetik demo modeli** |
 | Model dosyaları (depolama) | Kullanıcı ilgili role (Veri tabanı) iletecek |
 | Test verisi | Yalnızca yerelde uydurulur, uzak veri tabanına yazılmaz |
 | Ücret | Ücretsiz/açık kaynak araçlar tercih edilir |
@@ -80,3 +81,60 @@ Sentetik ölçümler (MdAPE ≈ %9, ±%10 isabet ≈ %52, aralık kapsaması %77
 ## 9. Maliyet notu (2026-11-18 itibarıyla)
 
 Kullanılan tüm kütüphaneler ücretsiz/açık kaynak. Supabase organizasyon planı **free** (500 MB veri tabanı, 1 GB depolama; 7 gün hareketsizlikte proje duraklatılır).
+
+---
+
+## 10. 2026-12-03 oturumu (v0.4)
+
+### 10.1 İstenen
+Web ilk sürümünün ana akışı (ev sahibi taşınmaz kaydeder → tahmin alır) için `501` dönen iki parçayı tamamlamak:
+Supabase JWT doğrulaması ve `property_id` ile tahmin + kayıt.
+
+### 10.2 Yapılanlar
+1. **`auth.py`:** Supabase JWT doğrulaması — JWKS (asimetrik, önerilen) ve eski HS256. `aud`, `iss`, `exp`, `role=authenticated` denetlenir; `none` algoritması, `anon` ve `service_role` anahtarları reddedilir. Ayar yoksa 503 (kapalı-başarısız). `ALPHA_DEV` Cloud Run'da kendiliğinden kapalı.
+2. **`api.py`:** `property_id` → taşınmaz DB'den okunur, **sahiplik kodda** (`properties_select` politikasıyla aynı koşul) denetlenir, başkasının/olmayan kayıt → 404 (ayırt edilmez), tahmin `write_prediction` ile kaydedilir (`requested_by` = JWT `sub`). Gövde değerleriyle "ya olursa" tahmini kaydedilmez. Hata kodları belgelendi.
+3. **`model_store.py` + `storage.py`:** aktif + varsayılan model DB'den bulunur, dosyası Storage `models` kovasından indirilir (yerel önbellek, 300 sn'de bir değişiklik denetimi). Cloud Run'ın geçici diski için gerekli.
+4. **`scripts/publish_model.py`:** eğit → Storage'a yükle (üzerine yazmaz) → taslak + metrikler → isteğe bağlı aktifleştir. Sentetik model yalnızca `--synthetic-demo --i-understand-synthetic` ile uzak DB'ye yazılabilir.
+5. **`Dockerfile`** (Cloud Run; sırlar imaja girmez), `.env.example` güncellendi, `pyjwt[crypto]` bağımlılığı eklendi.
+6. **Testler:** 17 → **44** (JWT senaryoları, ES256/JWKS, sahiplik, kayıt, Storage yolları, yeni SQL'ler).
+7. **`scripts/yerel_pg/yerel_uctan_uca.sh`:** projenin 10 migration'ı yerel PostgreSQL 16'ya uygulandı (Supabase `auth`/`storage` taklit), psycopg ile model kaydı/aktifleştirme, gerçek uvicorn + JWT'li HTTP.
+
+### 10.3 Doğrulama (dürüst)
+
+| Denendi | Sonuç |
+|---|---|
+| pytest | 44/44 geçti |
+| Yerel PostgreSQL 16 + gerçek migration'lar | anahtarsız 401 · başkası 404 · sahibi 200 → 1 tahmin + 6 katkı kaydı; Σ katkı TL − (tahmin − baz) = 0,41 TRY; RLS: sahibi 1 kayıt görüyor, başkası 0 |
+| psycopg sürücüsü | **İlk kez gerçek sunucuya karşı** çalıştı (yerel): `register_model`, `activate_model`, `read_active_model`, `read_property_for_user`, `write_prediction` |
+
+| Denenmedi | Neden |
+|---|---|
+| Uzak Supabase'e karşı çalışma | Bu bulut ortamından Supabase'e HTTP/5432 erişimi kapalı; bağlantı dizesi kullanıcıda |
+| Gerçek JWKS (asimetrik) anahtarlarla | Aynı neden; ES256 sahte JWKS ile test edildi |
+| Storage'a gerçek yükleme/indirme | Aynı neden |
+| Docker imajı derlemesi | Bu ortamda Docker yok |
+
+Sentetik demo modeli yalnızca **yerel** veri tabanına kaydedildi; uzak veri tabanına hiçbir şey yazılmadı.
+
+### 10.4 Herkese açık eğitim verisi araştırması
+- Resmî kaynaklar (TÜİK, BETAM/sahibinden raporları) yalnızca **toplu** istatistik veriyor; ilan düzeyinde veri yok.
+- Kaggle'da ilan düzeyinde birkaç veri seti var; çoğunun lisansı **"Unknown"** (İstanbul/emlakjet, İstanbul/sahibinden vb.) → kullanılmaz.
+- **Aday:** Kaggle "Izmir-House-Prices" (furkanbt) — arama özetinde lisans **MIT** görünüyor; **içerik, sütunlar ve lisans doğrulanmadı** (bu ortamdan Kaggle'a erişim yok, indirme hesap ister).
+- Kısıt: Veri, DB'deki gerçek ilçe/mahalle kimlikleriyle eşlenmeli → önce **konum verisi** yüklenmeli (Veri tabanı rolü).
+- Sonuç: Şimdilik **sentetik demo modeliyle** hat çalışır gösterildi (yerelde).
+
+### 10.5 Kullanıcının yapacakları (elle)
+Ayrıntılı adımlar konuşmada verildi; özet:
+1. Supabase panelinden: JWT anahtar türü, proje URL'si, gizli (secret) anahtar, Session pooler bağlantı dizesi.
+2. Kendi makinesinde `.env` doldurma, `pytest`, `check_env.py` (salt-okunur DB kontrolü).
+3. Veri tabanı rolü konuşmasını açıp konum verisi yüklemesini başlatma.
+4. Kaggle İzmir veri setini indirip lisansını teyit etme (konum verisinden sonra kullanılacak).
+5. Google Cloud hesabı + sanal kart + 1 USD bütçe uyarısı (servis yayına alınmadan önce).
+6. Sentetik demo modelinin uzak DB'ye yazılıp yazılmayacağına karar (öneri: konum verisi gelene kadar bekle).
+
+### 10.6 Açık maddeler (güncel)
+1. Uzak Supabase'e karşı ilk gerçek çalıştırma (kullanıcı bilgileriyle).
+2. Servis DB rolü kararı (v0.4 ayrıca `properties` ve `profiles.role` okur).
+3. Gerçek konum verisi (DB rolü) → gerçek eğitim verisi içe aktarma.
+4. Cloud Run kurulumu, bütçe koruması, `ALPHA_CORS_ORIGINS`.
+5. `train_from_db` / `flag_outliers` zamanlaması; kiralık model (ertelendi).

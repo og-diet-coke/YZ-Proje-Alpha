@@ -1,72 +1,139 @@
-"""FastAPI kabuğu (TASLAK — çalıştırılarak test edilmedi, ortamda fastapi yoktu).
-Çekirdek (service.py) web/DB'den bağımsızdır; bu dosya yalnızca ince bir adaptördür.
-Çalıştırma:  ALPHA_DEV=1 uvicorn alpha_calc.api:app --reload
+"""FastAPI kabuğu. Çekirdek (service.py) web/DB'den bağımsızdır; bu dosya yalnızca ince bir adaptördür.
+
+Çalıştırma (yerel, DB'siz, kimlik denetimi kapalı):  ALPHA_DEV=1 uvicorn alpha_calc.api:app --reload
+Ortam değişkenleri için: ../.env.example
+
+İki tahmin biçimi:
+* `property_id` ile (web'in ana akışı): taşınmaz DB'den okunur — yalnızca sahibi/oluşturanı/personel —,
+  tahmin yapılır ve `predictions` + `prediction_contributions`'a KAYDEDİLİR. Yanıtta `prediction_id` döner.
+* Değerler gövdede ("ya olursa"): tahmin yapılır, KAYDEDİLMEZ (`saved: false`).
 """
 from __future__ import annotations
 import os
-from pathlib import Path
+import uuid
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import __version__
-from .service import Predictor, ValidationError
-from .training import Bundle
+from . import __version__, db
+from .auth import AuthConfig, AuthError, AuthNotConfigured, bearer, verify_token
+from .model_store import ActiveModel, ModelCache, NoModel
+from .service import ValidationError
+from .storage import StorageError
 
-MODEL_PATH = Path(os.getenv("ALPHA_MODEL_PATH", "models/active.json"))
-DEV = os.getenv("ALPHA_DEV") == "1"
+ON_CLOUD_RUN = bool(os.getenv("K_SERVICE"))           # Cloud Run bu değişkeni kendisi verir
+DEV = os.getenv("ALPHA_DEV") == "1" and not ON_CLOUD_RUN  # canlıda geliştirici kısayolu ASLA açılmaz
+DEV_USER_ID = os.getenv("ALPHA_DEV_USER_ID")           # DEV'de kayıt denemek için gerçek bir profiles.id (UUID)
 
 app = FastAPI(title="YZ Proje Alpha — Hesaplayıcı", version=__version__)
-_state: dict = {"predictor": None}
+_origins = [o.strip() for o in os.getenv("ALPHA_CORS_ORIGINS", "").split(",") if o.strip()]
+if _origins:  # tarayıcıdan doğrudan çağrı için web adres(ler)i; '*' kullanılmaz
+    app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST"],
+                       allow_headers=["Authorization", "Content-Type"])
+
+_state: dict = {"models": ModelCache(), "auth": AuthConfig.from_env(), "jwks_client": None,
+                "connect": (lambda: db.connect()) if os.getenv("ALPHA_DATABASE_URL") else None}
 
 
-def get_predictor() -> Predictor:
-    if _state["predictor"] is None:
-        if not MODEL_PATH.exists():
-            # Web için: 'model yok' ≠ 'sunucu hatası' → arayüz "veri toplanıyor" durumunu gösterebilir
-            raise HTTPException(503, detail={"code": "no_model", "message": "Henüz eğitilmiş model yok."})
-        _state["predictor"] = Predictor(Bundle.from_json(MODEL_PATH.read_text(encoding="utf-8")))
-    return _state["predictor"]
+def _err(status: int, code: str, message: str) -> HTTPException:
+    return HTTPException(status, detail={"code": code, "message": message})
 
 
+# --- Bağımlılıklar -----------------------------------------------------------------------------
 def current_user(authorization: str | None = Header(default=None)) -> dict:
-    """TODO: Supabase JWT doğrulaması (JWKS), rol: profiles.role. service_role anahtarı yalnızca
-    bu serviste durur, tarayıcıya asla gitmez. Doğrulama gelene kadar kapalı (fail-closed)."""
-    if DEV:
-        return {"sub": "dev", "role": "staff"}
-    raise HTTPException(501, "JWT doğrulaması henüz uygulanmadı (yerelde ALPHA_DEV=1).")
+    """Supabase oturum anahtarını doğrular; `sub` = kullanıcı kimliği. Anahtar gönderildiyse DEV'de de denetlenir."""
+    cfg: AuthConfig = _state["auth"]
+    if DEV and not authorization:
+        return {"sub": DEV_USER_ID, "dev": True}
+    try:
+        claims = verify_token(bearer(authorization), cfg, _state["jwks_client"])
+    except AuthNotConfigured:
+        raise _err(503, "auth_not_configured", "Kimlik doğrulaması sunucuda yapılandırılmamış.")
+    except AuthError:
+        raise HTTPException(401, detail={"code": "unauthorized", "message": "Oturum geçersiz veya süresi dolmuş."},
+                            headers={"WWW-Authenticate": "Bearer"})
+    return {"sub": claims["sub"], "email": claims.get("email"), "dev": False}
 
 
+def active_model() -> ActiveModel:
+    try:
+        return _state["models"].get(_state["connect"])
+    except NoModel:
+        # Web için: 'model yok' ≠ 'sunucu hatası' → arayüz "veri toplanıyor" durumunu gösterir
+        raise _err(503, "no_model", "Henüz eğitilmiş model yok.")
+    except StorageError:
+        raise _err(503, "model_unavailable", "Model dosyası şu an alınamıyor.")
+    except Exception as e:  # DB bağlantı hatası vb.
+        if type(e).__module__.startswith("psycopg"):
+            raise _err(503, "db_unavailable", "Veri tabanına şu an ulaşılamıyor.")
+        raise
+
+
+# --- Şemalar -----------------------------------------------------------------------------------
 class PredictIn(BaseModel):
-    district_id: int
+    property_id: uuid.UUID | None = None  # verilirse diğer alanlar YOK SAYILIR, DB'den okunur
+    district_id: int | None = None        # property_id yoksa zorunlu
     neighborhood_id: int | None = None
-    street_id: int | None = None  # v1 modelde kullanılmıyor
+    street_id: int | None = None          # v1 modelde kullanılmıyor
     property_type_code: str | None = None
     gross_area_m2: float | None = Field(None, gt=0)
     net_area_m2: float | None = Field(None, gt=0)
     building_age: int | None = Field(None, ge=0)
     floor: int | None = None
     target_kind: Literal["asking", "final"] = "asking"
-    property_id: str | None = None  # ileride: DB'den oku + tahmini kaydet
 
 
+FEATURES = ("district_id", "neighborhood_id", "street_id", "property_type_code",
+            "gross_area_m2", "net_area_m2", "building_age", "floor")
+
+
+# --- Uçlar -------------------------------------------------------------------------------------
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "version": __version__, "model_loaded": MODEL_PATH.exists()}
+    m = _state["models"].current
+    return {"status": "ok", "version": __version__, "model_loaded": m is not None,
+            "db_configured": _state["connect"] is not None, "auth_configured": _state["auth"].configured}
 
 
 @app.get("/v1/models/active")
-def active_model(user: dict = Depends(current_user), p: Predictor = Depends(get_predictor)) -> dict:
-    return {"meta": {k: v for k, v in p.b.meta.items() if k != "feature_spec"}, "metrics": p.b.metrics}
+def get_active_model(user: dict = Depends(current_user), m: ActiveModel = Depends(active_model)) -> dict:
+    b = m.predictor.b
+    return {"model_version_id": m.model_version_id, "source": m.source,
+            "meta": {k: v for k, v in b.meta.items() if k != "feature_spec"}, "metrics": b.metrics}
 
 
 @app.post("/v1/predict")
-def predict(body: PredictIn, user: dict = Depends(current_user), p: Predictor = Depends(get_predictor)) -> dict:
-    if body.property_id:
-        raise HTTPException(501, "property_id ile okuma/kayıt DB bağdaştırıcısı gelince eklenecek.")
+def predict(body: PredictIn, user: dict = Depends(current_user), m: ActiveModel = Depends(active_model)) -> dict:
+    if body.property_id is None:
+        inp = body.model_dump(include=set(FEATURES))
+        return {**_run(m, inp, body.target_kind), "saved": False, "prediction_id": None, "property_id": None}
+
+    if _state["connect"] is None or m.model_version_id is None:
+        raise _err(503, "db_not_configured", "Kayıtlı taşınmazla tahmin için veri tabanı bağlantısı gerekli.")
+    if not user.get("sub"):
+        raise _err(401, "unauthorized", "Kayıt için kullanıcı kimliği gerekli.")
+    pid = str(body.property_id)
     try:
-        # TODO: sonucu predictions + prediction_contributions'a yaz (service_role, tek işlem)
-        return p.predict(body.model_dump(exclude={"target_kind", "property_id"}), body.target_kind)
+        with _state["connect"]() as conn:
+            prop = db.read_property_for_user(conn, pid, user["sub"])
+            if prop is None:  # yok ya da başkasının → aynı yanıt (varlık sızdırılmaz)
+                raise _err(404, "property_not_found", "Taşınmaz bulunamadı.")
+            result = _run(m, {k: prop[k] for k in FEATURES}, body.target_kind)
+            pred_id = db.write_prediction(conn, result, m.model_version_id, channel="api",
+                                          requested_by=user["sub"], property_id=pid)
+    except HTTPException:
+        raise
+    except Exception as e:
+        if type(e).__module__.startswith("psycopg"):
+            raise _err(503, "db_unavailable", "Veri tabanına şu an ulaşılamıyor.")
+        raise
+    return {**result, "saved": True, "prediction_id": str(pred_id), "property_id": pid}
+
+
+def _run(m: ActiveModel, inp: dict, target_kind: str) -> dict:
+    try:
+        return m.predictor.predict(inp, target_kind)
     except ValidationError as e:
         raise HTTPException(422, detail={"code": "invalid_input", "errors": e.errors})

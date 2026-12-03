@@ -46,7 +46,9 @@ def api():
     from alpha_calc.synthetic import make_synthetic
     from alpha_calc.training import train
     f = Path(tempfile.mkdtemp()) / "m.json"; f.write_text(train(make_synthetic(n=1500)).to_json(), encoding="utf-8")
-    a.MODEL_PATH, a.DEV = f, True; a._state["predictor"] = None
+    from alpha_calc.model_store import ModelCache
+    os.environ["ALPHA_MODEL_PATH"] = str(f); a.DEV = True
+    a._state["models"], a._state["connect"] = ModelCache(), None
     c = TestClient(a.app)
     r = c.post("/v1/predict", json={"district_id": 3, "neighborhood_id": 14, "gross_area_m2": 120, "net_area_m2": 104,
                                     "building_age": 8, "floor": 4, "property_type_code": "apartment"})
