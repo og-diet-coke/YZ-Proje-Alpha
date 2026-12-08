@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from . import __version__, db
+from .envfile import load_dotenv
 from .auth import AuthConfig, AuthError, AuthNotConfigured, bearer, verify_token
 from .model_store import ActiveModel, ModelCache, NoModel
 from .service import ValidationError
@@ -25,6 +26,8 @@ from .storage import StorageError
 
 # Barındırma ortamı kendini bildirir: Render → RENDER=true, Cloud Run → K_SERVICE.
 ON_HOSTED = bool(os.getenv("RENDER") or os.getenv("K_SERVICE"))
+if not ON_HOSTED:
+    load_dotenv()  # yerelde hesaplayici/.env otomatik okunur; barındırmada yalnızca ortam değişkenleri
 DEV = os.getenv("ALPHA_DEV") == "1" and not ON_HOSTED  # canlıda geliştirici kısayolu ASLA açılmaz
 DEV_USER_ID = os.getenv("ALPHA_DEV_USER_ID")           # DEV'de kayıt denemek için gerçek bir profiles.id (UUID)
 

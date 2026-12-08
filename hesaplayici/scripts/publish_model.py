@@ -21,11 +21,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from alpha_calc import db, storage  # noqa: E402
+from alpha_calc.envfile import load_dotenv  # noqa: E402
 from alpha_calc.synthetic import make_synthetic  # noqa: E402
 from alpha_calc.training import Bundle, InsufficientData, train  # noqa: E402
 
 
 def main() -> int:
+    load_dotenv()  # hesaplayici/.env (tanımlı ortam değişkenlerini ezmez)
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", required=True, help="anlamsal sürüm, ör. 0.1.0")
     ap.add_argument("--name", default=None, help="model adı (varsayılan: price_sale / demo_synthetic_sale)")
