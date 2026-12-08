@@ -138,3 +138,9 @@ Ayrıntılı adımlar konuşmada verildi; özet:
 3. Gerçek konum verisi (DB rolü) → gerçek eğitim verisi içe aktarma.
 4. Cloud Run kurulumu, bütçe koruması, `ALPHA_CORS_ORIGINS`.
 5. `train_from_db` / `flag_outliers` zamanlaması; kiralık model (ertelendi).
+
+### 10.7 2026-12-08 — kullanıcı geri bildirimi
+- Kullanıcının makinesinde (Windows, Python 3.13.3): `pytest` **44/44**; `check_env.py` uzak Supabase'e **session pooler** ile bağlandı (PG 17.11), `v_training_dataset` satış = 0 satır (beklenen). Uzak DB'ye karşı ilk gerçek **salt-okunur** psycopg bağlantısı başarılı.
+- Uyarı: `StarletteDeprecationWarning` (httpx ↔ TestClient) — yalnızca testleri etkiler, zararsız.
+- Kaggle "Izmir-House-Prices": lisans **MIT** (kullanıcı teyit etti). Sütunlar: `left, price, room, salon, area, age, province, district`. Mahalle, kat, net/brüt ayrımı ve ilan tarihi **yok** → yalnızca İzmir, ilçe düzeyinde model; `area`'nın brüt mü net mi olduğu belirsiz; `left` sütununun anlamı belirsiz.
+- Google Cloud 1.500 TL ön ödeme istedi → Cloud Run askıda (bkz. `docs/web/konusma-ozeti.md`).

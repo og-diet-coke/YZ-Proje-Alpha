@@ -10,6 +10,7 @@ Rol: **Web tasarımcısı** · Başlangıç: 2026-12-03 · Durum: **teknoloji, b
 | Web barındırma | Vercel Hobby (ücretsiz, ticari olmayan kullanım) | 2026-12-03 |
 | Tahmin servisi (Hesaplayıcı) barındırma | **Google Cloud Run** (ücretsiz kota içinde; kredi kartı gerekli) | 2026-12-03 |
 | Harcama sınırı | Hedef **1–2 USD/ay**; kullanıcı sanal kartla ek denetim yapacak | 2026-12-03 |
+| **Cloud Run engeli** | Google Cloud, kullanıcının ödeme yöntemi için **1.500 TL tek seferlik ön ödeme** istedi (iade edilebilir). Kullanıcı ödemeyecek → Cloud Run **askıda**; alternatif: Render ücretsiz (kartsız) — kullanıcı onayı bekleniyor | 2026-12-08 |
 | İlk sürüm kapsamı | Bkz. bölüm 1.1 | 2026-12-03 |
 
 ### 1.1 İlk sürüm kapsamı (kullanıcı tanımı)
