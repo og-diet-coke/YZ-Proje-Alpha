@@ -23,8 +23,9 @@ from .model_store import ActiveModel, ModelCache, NoModel
 from .service import ValidationError
 from .storage import StorageError
 
-ON_CLOUD_RUN = bool(os.getenv("K_SERVICE"))           # Cloud Run bu değişkeni kendisi verir
-DEV = os.getenv("ALPHA_DEV") == "1" and not ON_CLOUD_RUN  # canlıda geliştirici kısayolu ASLA açılmaz
+# Barındırma ortamı kendini bildirir: Render → RENDER=true, Cloud Run → K_SERVICE.
+ON_HOSTED = bool(os.getenv("RENDER") or os.getenv("K_SERVICE"))
+DEV = os.getenv("ALPHA_DEV") == "1" and not ON_HOSTED  # canlıda geliştirici kısayolu ASLA açılmaz
 DEV_USER_ID = os.getenv("ALPHA_DEV_USER_ID")           # DEV'de kayıt denemek için gerçek bir profiles.id (UUID)
 
 app = FastAPI(title="YZ Proje Alpha — Hesaplayıcı", version=__version__)

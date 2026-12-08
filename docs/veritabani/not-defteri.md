@@ -30,8 +30,16 @@ Biçim: **Karar / Değişiklik / Gözlem / Açık**, ardından neden ve etkilene
 - **Sınır:** SQL anlamı doğrulandı; **psycopg sürücü düzeyi denenmedi** (bu ortamda psycopg yok). Test sentetik veriyle yapıldı.
 - **Etki (Hesaplayıcı):** `docs/hesaplayici/` altındaki belgeler #1 ve #4'ü hâlâ açık gösteriyor; Hesaplayıcı rolü kendi belgesini güncellemeli (bu rol onun dosyalarını değiştirmez).
 
+## 2026-12-08 — Konum verisi (il/ilçe/mahalle) hazırlandı
+- **Değişiklik:** `veritabani/veri/konum/mahalleler.csv` (81 il · 973 ilçe · 73.299 mahalle/köy), `veritabani/betikler/konum_hazirla.py` (temizlik), `veritabani/betikler/konum_yukle.py` (tekrar çalıştırılabilir yükleme, tek işlem).
+- **Kaynak:** PTT posta kodu listesi, `turkey-neighbourhoods` 4.0.3 (MIT, 2024-03-31) üzerinden. Ayrıntı ve lisans: [`veritabani/veri/konum/KAYNAK.md`](../../veritabani/veri/konum/KAYNAK.md). PTT'nin güncel dosyası bu bulut ortamından indirilemedi (ağ izni yok); güncelleme yolu belgede.
+- **Karar:** Köyler de `neighborhoods` tablosuna yüklenir (taşınmaz köyde de olabilir). Posta kodu şemada sütun olmadığı için yüklenmez (CSV'de durur). Yükleme yalnızca ekler; var olan ad silinmez.
+- **Sonuç (yerel PostgreSQL 16, gerçek migration'larla):** il=81, ilçe=973, mahalle=73.299; ikinci çalıştırmada değişiklik yok. İzmir 30, İstanbul 39, Ankara 25 ilçe (resmî sayılarla aynı).
+- **Açık:** Uzak projeye yükleme kullanıcının makinesinden tek komutla yapılacak (bu ortamdan uzak DB'ye doğrudan bağlantı yok; MCP üzerinden ~3,3 MB SQL göndermek pratik değil).
+- **Etki (Web):** Konum seçici `districts` → `neighborhoods` zincirini okuyabilir. **Etki (Hesaplayıcı):** İzmir veri seti ilçe adlarıyla eşlenebilir.
+
 ## Açık maddeler (2026-12-02)
-1. İlçe/mahalle/sokak verisi (UAVT/AKS) yüklenmedi.
+1. ~~İlçe/mahalle verisi~~ → hazırlandı (2026-12-08), uzak projeye yükleme kullanıcıda. Sokak verisi yok.
 2. İlk yönetici henüz atanmadı (kayıttan sonra tek SQL).
 3. Hesaplayıcı DB rolü kararı; özel rol açılırsa `BYPASSRLS`/yetki/`auth.uid()` notları (talimatlar 1.3) ve gerçek DB'de deneme.
 4. Gerçek psycopg bağlantısıyla yazma yolunun ilk çalıştırması; Storage REST yükleme.

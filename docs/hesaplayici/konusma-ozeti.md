@@ -13,7 +13,7 @@ modelleme, istatistik ve tahmin servisi katmanını tasarlamak; ön taslak oluş
 |---|---|
 | Dil / API | **Python + FastAPI** |
 | Soğuk başlangıç (veri yok) | **Yedek istatistik tahmini + geliştirme için sentetik veri üreticisi** |
-| Barındırma | **Google Cloud Run** (2026-12-03; web konuşmasında karar verildi, hedef ≤1–2 USD/ay, bkz. `docs/web/konusma-ozeti.md`) |
+| Barındırma | **Render ücretsiz** (2026-12-08; Cloud Run 1.500 TL ön ödeme istediği için bırakıldı). `Dockerfile` aynen kullanılır; `PORT` Render tarafından verilir. `ALPHA_DEV` Render'da da (`RENDER=true`) otomatik kapanır; yine de Render'da tanımlanmamalı |
 | Kiralık ilanlar | **Şimdilik yapılmayacak**; ilk sürümde yalnızca satış (2026-12-03'te yeniden teyit) |
 | Eğitim verisi (2026-12-03) | Herkese açık veri seti aranacak; bulunamazsa hattın çalıştığını görmek için **sentetik demo modeli** |
 | Model dosyaları (depolama) | Kullanıcı ilgili role (Veri tabanı) iletecek |

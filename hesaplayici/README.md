@@ -26,7 +26,7 @@ Ortam değişkenleri: [`.env.example`](.env.example). Sırlar (`ALPHA_DATABASE_U
 | `GET /v1/models/active` | Supabase JWT | Aktif model özeti ve metrikleri |
 
 - **JWT:** `Authorization: Bearer <access_token>` (Supabase Auth oturumu). Asimetrik anahtarlar (JWKS, `ALPHA_SUPABASE_URL`) veya eski HS256 gizli anahtarı (`ALPHA_JWT_SECRET`) desteklenir; `aud=authenticated`, `iss`, `exp`, `role=authenticated` denetlenir. `anon`/`service_role` anahtarları kullanıcı yerine geçmez. Ayar yoksa **503 `auth_not_configured`** (kapalı-başarısız).
-- **`ALPHA_DEV=1`** yalnızca `Authorization` başlığı yoksa denetimi atlar; Cloud Run'da (`K_SERVICE` varken) **her zaman kapalıdır**.
+- **`ALPHA_DEV=1`** yalnızca `Authorization` başlığı yoksa denetimi atlar; Render'da (`RENDER`) ve Cloud Run'da (`K_SERVICE`) **her zaman kapalıdır**.
 - **Model kaynağı:** DB modu (`ALPHA_DATABASE_URL`) → aktif + varsayılan satış modeli, dosyası Storage `models` kovasından (yerel önbellek); en geç `ALPHA_MODEL_RECHECK_S` (300 sn) içinde yeni aktif model devreye girer. DB yoksa `ALPHA_MODEL_PATH` dosyası (kayıt yapılamaz).
 - **Hata kodları:** 401 `unauthorized` · 404 `property_not_found` · 422 `invalid_input` · 503 `no_model` / `db_not_configured` / `db_unavailable` / `model_unavailable` / `auth_not_configured`.
 - **Sahiplik kodda denetlenir:** servis RLS'i atlayan bir rolle bağlandığı için `db.read_property_for_user`, DB'deki `properties_select` politikasının aynı koşulunu uygular.

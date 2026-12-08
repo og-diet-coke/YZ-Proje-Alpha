@@ -124,7 +124,7 @@ Katkılar için: Σ `try_effect` = `price − base_price`.
 
 - ~~Kimlik doğrulama `501`~~ → **yapıldı (v0.4)**: Supabase JWT; anahtarsız/geçersiz → `401 unauthorized`.
 - ~~`property_id` ile tahmin + kayıt `501`~~ → **yapıldı (v0.4)**, yerelde gerçek şemaya karşı denendi; uzak DB'de henüz denenmedi.
-- **Barındırma:** Google Cloud Run (kullanıcı kararı, 2026-12-03). Soğuk başlangıçta ilk yanıt birkaç saniye sürebilir; taban URL yapılandırılabilir olmalı. Tarayıcıdan doğrudan çağrı için web adresi `ALPHA_CORS_ORIGINS`'e eklenir.
+- **Barındırma:** Render ücretsiz (kullanıcı kararı, 2026-12-08; Cloud Run bırakıldı). 15 dk boşta uyur, ilk yanıt **30–60 sn** sürebilir → arayüzde bekleme durumu ve sayfa açılınca `/health`'e ısınma isteği; taban URL yapılandırılabilir olmalı. Tarayıcıdan doğrudan çağrı için web adresi `ALPHA_CORS_ORIGINS`'e eklenir.
 - Diğer hata kodları: `503 db_not_configured` / `db_unavailable` / `model_unavailable` / `auth_not_configured` → "hizmet geçici olarak kullanılamıyor" ekranı; `503 no_model` → "veri toplanıyor".
 - `service_role` anahtarı **asla tarayıcıya gitmez**; yalnızca Hesaplayıcı servisinde durur.
 

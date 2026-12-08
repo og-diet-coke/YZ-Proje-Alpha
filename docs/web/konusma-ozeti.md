@@ -8,9 +8,9 @@ Rol: **Web tasarımcısı** · Başlangıç: 2026-12-03 · Durum: **teknoloji, b
 |---|---|---|
 | Web çatısı | Next.js + TypeScript (Tailwind, shadcn/ui, Recharts, React Hook Form + Zod önerildi) | 2026-12-03 |
 | Web barındırma | Vercel Hobby (ücretsiz, ticari olmayan kullanım) | 2026-12-03 |
-| Tahmin servisi (Hesaplayıcı) barındırma | **Google Cloud Run** (ücretsiz kota içinde; kredi kartı gerekli) | 2026-12-03 |
+| Tahmin servisi (Hesaplayıcı) barındırma | ~~Google Cloud Run~~ → **Render ücretsiz** (bkz. aşağı) | 2026-12-03 → 2026-12-08 |
 | Harcama sınırı | Hedef **1–2 USD/ay**; kullanıcı sanal kartla ek denetim yapacak | 2026-12-03 |
-| **Cloud Run engeli** | Google Cloud, kullanıcının ödeme yöntemi için **1.500 TL tek seferlik ön ödeme** istedi (iade edilebilir). Kullanıcı ödemeyecek → Cloud Run **askıda**; alternatif: Render ücretsiz (kartsız) — kullanıcı onayı bekleniyor | 2026-12-08 |
+| **Cloud Run engeli** | Google Cloud, kullanıcının ödeme yöntemi için **1.500 TL tek seferlik ön ödeme** istedi (iade edilebilir). Kullanıcı ödemeyecek → Cloud Run **askıda**; **karar: Render ücretsiz katman** (kartsız; 15 dk boşta uyur, ilk istek ~30–60 sn → arayüzde "Hesaplayıcı hazırlanıyor…" durumu) | 2026-12-08 |
 | İlk sürüm kapsamı | Bkz. bölüm 1.1 | 2026-12-03 |
 
 ### 1.1 İlk sürüm kapsamı (kullanıcı tanımı)
@@ -40,7 +40,7 @@ Rol: **Web tasarımcısı** · Başlangıç: 2026-12-03 · Durum: **teknoloji, b
 
 Değerlendirilip seçilmeyenler: Render (ücretsiz ama 15 dk boşta uyur, ~30–60 sn uyanma), Fly.io (Kasım 2026'da yeni ücretsiz plan duyuruldu, limitleri doğrulanmadı), Hugging Face Spaces (limitleri doğrulanmadı), Vite SPA / SvelteKit / Python tabanlı arayüzler.
 
-## 2. Cloud Run harcama koruması (planlanan; henüz kurulmadı)
+## 2. Cloud Run harcama koruması (İPTAL — Cloud Run kullanılmıyor; kayıt için tutuldu)
 
 Google Cloud **bütçe uyarıları harcamayı durdurmaz**, yalnızca bildirir; faturalama verisi birkaç saat gecikmeli gelir. Bu yüzden katmanlı koruma planlandı:
 

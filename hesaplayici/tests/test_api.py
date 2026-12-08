@@ -175,3 +175,12 @@ def test_property_flow_needs_db(client):
 def test_health_reports_configuration(client):
     j = client.get("/health").json()
     assert j["status"] == "ok" and j["auth_configured"] is True and j["db_configured"] is False
+
+
+def test_dev_flag_ignored_on_hosting(monkeypatch):
+    import importlib
+    monkeypatch.setenv("ALPHA_DEV", "1"); monkeypatch.setenv("RENDER", "true")
+    try:
+        assert importlib.reload(api).DEV is False
+    finally:
+        monkeypatch.delenv("RENDER"); monkeypatch.delenv("ALPHA_DEV"); importlib.reload(api)
