@@ -7,6 +7,6 @@
 - **İçerik (inceleme çıktısı, 2026-12-08):** 5.841 satılık ilan · yalnızca İzmir · 30 ilçenin hepsi DB ile eşleşiyor (adlarda baş/son boşluk var).
   Sütunlar: `left` (taşınmaz türü: Daire, Villa, Müstakil…), `price` (TL), `room`, `salon`, `area` (m², brüt varsayıldı), `age`, `province`, `district`.
   Mahalle, kat, net alan ve ilan tarihi **yok**.
-- **Kullanım:** Hesaplayıcı'nın eğitim verisi (DB'ye ilan olarak yazılmaz; `properties.neighborhood_id` zorunlu olduğu için). Bkz. `docs/hesaplayici/konusma-ozeti.md`.
+- **Kullanım (kullanıcı kararı 2026-12-08):** YALNIZCA Hesaplayıcı'nın başlangıç eğitim verisi; asıl veri web kurulunca kullanıcılardan gelecek. Fiyatlar TCMB KFE (İzmir) ile güncel düzeye taşınır (DB'ye ilan olarak yazılmaz; `properties.neighborhood_id` zorunlu olduğu için). Bkz. `docs/hesaplayici/konusma-ozeti.md`.
 
 MIT lisansı gereği bu dosyayla birlikte telif bildirimi ve lisans metni korunur.
