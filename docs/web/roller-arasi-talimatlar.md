@@ -8,7 +8,7 @@ Bu belge diğer rollerin dosyalarını değiştirmez; istekler burada toplanır,
 
 ## 1. Veri tabanı geliştiricisine
 
-### 1.1 Konum verisi (öncelikli — web konum seçicinin ilk bağımlılığı) — **hazırlandı 2026-12-08**, uzak yükleme kullanıcıda
+### 1.1 Konum verisi (öncelikli — web konum seçicinin ilk bağımlılığı) — **yüklendi 2026-12-08** (81 il · 973 ilçe · 73.299 mahalle/köy)
 - **81 il + tüm ilçeler + tüm mahalleler** internetteki güvenilir kaynaklardan bulunup `provinces` / `districts` / `neighborhoods` tablolarına yüklensin. Sokak şimdilik zorunlu değil.
 - Kaynak ve lisansı `docs/veritabani/` altında belirtilsin (resmî kaynak tercih edilir); yükleme tekrar çalıştırılabilir (idempotent) bir betikle yapılsın.
 - Web bu tablolardan **yalnızca okur** (sabit veri); il → ilçe → mahalle zincirli seçim için `province_id` / `district_id` süzmesi yeterli.
