@@ -12,6 +12,7 @@ PYTHONPATH=src python tests/test_core.py    # çekirdek (13 test)   ·   pytest:
 ALPHA_DEV=1 uvicorn alpha_calc.api:app --reload
 PGBIN=/usr/lib/postgresql/16/bin bash scripts/yerel_pg/yerel_uctan_uca.sh   # GERÇEK şemaya karşı yerel uçtan uca deneme
 python scripts/publish_model.py --version 0.0.1 --synthetic-demo --dry-run   # model yayımlama hattını kuru dene
+python scripts/train_izmir.py --use-as-active       # GERÇEK veri: İzmir 2024 (Kaggle, MIT) × KFE → models/
 ```
 
 Ortam değişkenleri: [`.env.example`](.env.example). Sırlar (`ALPHA_DATABASE_URL`, `ALPHA_SUPABASE_SERVICE_KEY`, `ALPHA_JWT_SECRET`) depoya, sohbete, imaja konmaz.

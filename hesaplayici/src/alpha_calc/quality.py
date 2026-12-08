@@ -75,6 +75,10 @@ class Imputer:
         ratio = df[c.net] / df[c.gross]
         ratio = ratio.where(ratio.between(0.3, 1.0))
         self.ratio = self._tables(df, ratio)
+        if np.isnan(self.ratio["global"]):  # veride hiç net alan yok → belgelenmiş varsayılan
+            from .schema import CONFIG
+            self.ratio["global"] = CONFIG.default_net_gross_ratio
+            self.ratio["default_used"] = True
         self.age = self._tables(df, df[c.age])
         return self
 
@@ -118,5 +122,6 @@ class Imputer:
             t = d[name]
             setattr(o, name, {"global": t["global"],
                               c.district: {int(k): v for k, v in t[c.district].items()},
-                              c.neighborhood: {int(k): v for k, v in t[c.neighborhood].items()}})
+                              c.neighborhood: {int(k): v for k, v in t[c.neighborhood].items()},
+                              **({"default_used": True} if t.get("default_used") else {})})
         return o

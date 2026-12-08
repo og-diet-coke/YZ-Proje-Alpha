@@ -21,7 +21,7 @@ def regression_metrics(y_true, y_pred) -> dict:
 def time_group_split(d: pd.DataFrame, c=COLS, frac=(0.70, 0.15)):
     """Zamana göre sırala → eğitim / kalibrasyon / test. Aynı property_id'li ilanlar
     ileri kümelere sızmaz (sızıntı önleme). d.index benzersiz olmalı."""
-    order = d.sort_values(c.listed_at).index.to_numpy()
+    order = d.sort_values(c.listed_at, kind="stable").index.to_numpy()  # eşit tarihlerde girdi sırası korunur
     n = len(order); i1, i2 = int(n * frac[0]), int(n * (frac[0] + frac[1]))
     tr, ca, te = list(order[:i1]), list(order[i1:i2]), list(order[i2:])
     if c.property_id in d.columns:

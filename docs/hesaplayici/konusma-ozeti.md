@@ -153,3 +153,23 @@ Ayrıntılı adımlar konuşmada verildi; özet:
 - Plan: tür eşlemesi (Daire→apartment, Villa/Yalı→villa, Müstakil/Köy→detached_house, Residence→residence, Yazlık/diğer→other; **Bina, Çiftlik, Dağ, Kooperatif, Prefabrik dışarıda**), sert eleme (m² fiyatı < 5.000 veya > 500.000 TL, alan < 20 veya > 1.000 m², yaş > 120), ardından mevcut IQR uç değer işaretlemesi.
 - Kısıt: `properties.neighborhood_id` zorunlu ve veri setinde mahalle yok → veri DB'ye ilan olarak **yazılmaz**; model doğrudan CSV'den eğitilir. Fiyatlar 2024 düzeyinde → 2026'ya taşıma yöntemi kullanıcı kararı.
 - **Karar (2026-12-08):** İzmir verisi **yalnızca Hesaplayıcı modelinin eğitimi** içindir; uygulamanın asıl verisi web kurulunca doğrudan kullanıcılardan gelecek (C). O zamana kadar 2024 fiyatları **TCMB Konut Fiyat Endeksi (İzmir)** ile güncellenir (A); ekranda bu not gösterilir.
+
+### 10.9 2026-12-08 — İlk gerçek veriyle model (İzmir 2024, KFE ×1,674)
+- **Kod:** `alpha_calc/sources/izmir_kaggle.py` (temizlik + eşleme), `scripts/train_izmir.py`, `tests/test_izmir_source.py`. Veri: `veritabani/veri/ilan/izmir_2024_kaggle.csv` (kullanıcı GitHub web arayüzüyle yükledi).
+- **Temizlik:** 5.841 → **5.522** (kapsam dışı tür 111, alan dışı 33, yaş>120 10, m² fiyatı dışı 40, birebir tekrar 125); IQR uç değer dışlama 17.
+- **Bulunan hata ve düzeltme:** eğitim verisinde net alan HİÇ yokken net/brüt oran medyanı NaN → tüm tahminler NaN. `Imputer` artık `CONFIG.default_net_gross_ratio = 0,85` (keyfi, belgelenmiş) kullanır ve alanı "tahmin edildi" işaretler.
+- **Bölme:** tarih yok → sabit tohumlu karıştırma + `time_group_split` kararlı sıralama (70/15/15). Zaman trendi bu veride öğrenilemez (tek tarih).
+
+| Test kümesi (n=826) | Model (Huber-ridge) | Naif: ilçe m² medyanı × alan |
+|---|---|---|
+| MdAPE | **%22,6** | %24,4 |
+| MAPE | %30,3 | %33,4 |
+| R² (log) | 0,709 | 0,662 |
+| ±%10 isabet | %24,0 | %20,3 |
+| ±%20 isabet | %44,4 | %42,3 |
+| %80 aralık kapsaması | **%81,4** | — |
+
+- **Yorum (dürüst):** Model naif yöntemden biraz iyi; aralık kalibrasyonu doğru (%81 ≈ hedef %80) ama **geniş** (örnek: Karşıyaka 120 m² daire 7,98 M TL, aralık 4,99–12,76 M). Nedenleri: mahalle, kat, net alan, oda sayısı ve ilan tarihi yok; veri tek il. Kullanıcıların gerçek verisi geldikçe (mahalle dahil) daralması beklenir.
+- **Kapsam:** yalnızca İzmir ilçeleri; diğer illerde `unseen_district` uyarısı ve yedek davranış. Fiyatlar 2024 ilan fiyatı × KFE; ekranda not gösterilmeli.
+- **Yayın:** Model yerelde (`models/izmir_0.1.0.json`); uzak DB/Storage'a **yayımlanmadı** (Storage anahtarı Render kurulumunda verilecek).
+- **İyileştirme adayları:** oda sayısını özellik olarak eklemek (veri setinde var; DB'de `properties.attributes` içinde tutulabilir) — şema/özellik kararı gerektirir.

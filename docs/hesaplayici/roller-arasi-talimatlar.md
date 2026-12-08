@@ -110,6 +110,12 @@ Katkılar için: Σ `try_effect` = `price − base_price`.
 - Model henüz yoksa `503` ve gövdede `{"detail": {"code": "no_model"}}` döner → **"veri toplanıyor"** ekranı (hata ekranı değil).
 - Danışman akışı için kaydetmeden "ya olursa" tahmini desteklenir. Tahminin DB'ye kaydı henüz API'ye bağlı değil (aşağıya bakın).
 
+### 2.2.1 İlk model (2026-12-08) için arayüz notları
+- Model **yalnızca İzmir** ilan verisiyle eğitildi (Kaggle 2024, TCMB KFE ile Ekim 2026 düzeyine taşındı). Sonuç ekranında kısa not: "Tahmin, 2024 İzmir ilanlarından konut fiyat endeksiyle güncellenerek üretilmiştir."
+- Aralık geniş (≈ −%37 / +%60). Aralığı ana öğe yap; tek sayıyı "orta değer" olarak sun.
+- İzmir dışı ilçede `unseen_district` → "Bu bölge için yeterli veri yok" düşük güven durumu.
+- Mahalle model tarafından henüz bilinmiyor → mahalle verilse de `unseen_neighborhood` uyarısı normaldir.
+
 ### 2.3 Uyarı kodları
 
 `imputed_values_widen_interval`, `baseline_estimate_low_data`, `unseen_district`, `unseen_neighborhood`,

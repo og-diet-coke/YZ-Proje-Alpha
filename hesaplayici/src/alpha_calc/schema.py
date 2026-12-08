@@ -49,6 +49,9 @@ class Config:
     pen_other_cat: float = 2.0
     pen_numeric: float = 1.0
     huber_c: float = 1.345
+    # Eğitim verisinde net alan HİÇ yoksa (ör. Kaggle İzmir) kullanılan net/brüt oranı. Türkiye'de konutlarda
+    # tipik aralık 0,80–0,90; değer keyfidir ve 'tahmin edildi' olarak işaretlenir.
+    default_net_gross_ratio: float = 0.85
 
 
 CONFIG = Config()
