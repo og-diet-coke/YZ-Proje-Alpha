@@ -1,0 +1,42 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { oturumKullanicisi } from "@/lib/oturum";
+import { tasinmazDogrula } from "@/lib/tasinmaz-sema";
+
+export type TasinmazFormDurumu = { hatalar?: Record<string, string>; mesaj?: string };
+
+export async function tasinmazOlustur(_: TasinmazFormDurumu, fd: FormData): Promise<TasinmazFormDurumu> {
+  const kullanici = await oturumKullanicisi();
+  if (!kullanici) redirect("/giris?sonra=/tasinmaz/yeni");
+
+  const s = tasinmazDogrula(fd);
+  if (!s.ok) return { hatalar: s.hatalar, mesaj: "Lütfen işaretli alanları düzeltin." };
+  const v = s.veri;
+
+  const supabase = await createClient();
+  // province_id / district_id ve created_by DB tetikleyicileriyle doldurulur; mahalle ilçeye ait değilse bileşik FK reddeder.
+  const { data, error } = await supabase
+    .from("properties")
+    .insert({
+      owner_id: kullanici.id,
+      neighborhood_id: v.neighborhood_id,
+      property_type_code: v.property_type_code,
+      gross_area_m2: v.gross_area_m2 ?? null,
+      net_area_m2: v.net_area_m2 ?? null,
+      building_age: v.building_age ?? null,
+      floor: v.floor ?? null,
+      building_total_floors: v.building_total_floors ?? null,
+      attributes: { listing_intent: v.amac },
+    })
+    .select("id")
+    .single();
+
+  if (error || !data) {
+    if (error?.code === "23503") return { hatalar: { neighborhood_id: "Seçilen mahalle bulunamadı. Konumu yeniden seçin." } };
+    if (error?.code === "23514") return { mesaj: "Girilen değerlerden biri kabul edilmedi. Alanları kontrol edin." };
+    return { mesaj: "Taşınmaz kaydedilemedi. Lütfen tekrar deneyin." };
+  }
+  redirect(`/tasinmaz/${data.id}?yeni=1`);
+}

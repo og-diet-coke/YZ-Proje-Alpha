@@ -1,6 +1,6 @@
 # Web Tasarımcısı Konuşması — Özet
 
-Rol: **Web tasarımcısı** · Başlangıç: 2026-12-03 · Durum: **teknoloji, barındırma ve ilk sürüm kapsamı kararlaştırıldı; kod yazılmadı**
+Rol: **Web tasarımcısı** · Başlangıç: 2026-12-03 · Durum: **`web/` iskeleti kuruldu (2026-12-08); gerçek Supabase'e karşı uçtan uca deneme kullanıcıda bekliyor**
 
 ## 1. Kullanıcı kararları
 
@@ -60,5 +60,29 @@ Hesap/kart kurulumu kullanıcı tarafından yapılır; anahtar, proje kimliği v
 
 ## 4. Açık maddeler
 
-1. GCP hesabı ve bütçe korumasının kurulumu (kullanıcı + rehberlik).
-2. `web/` iskeleti.
+1. ~~GCP hesabı ve bütçe korumasının kurulumu~~ — iptal (Render).
+2. ~~`web/` iskeleti~~ — kuruldu, bkz. bölüm 5.
+3. Gerçek Supabase projesine karşı uçtan uca deneme (kullanıcı, yerelde): kayıt → e-posta doğrulama → giriş → taşınmaz → tahmin.
+4. Yayın: Hesaplayıcı → Render, web → Vercel (ortam değişkenleri, Supabase "Redirect URLs" listesine Vercel adresi).
+5. KVKK aydınlatma metni (şu an taslak cümle), şifre sıfırlama, profil düzenleme.
+6. Geliştirme notu 1.2 (ilan sıralaması) — ilan aşamasında.
+
+## 5. `web/` iskeleti (2026-12-08)
+
+Ayrıntı: [`web/README.md`](../../web/README.md).
+
+| Konu | Uygulanan | Not |
+|---|---|---|
+| Sürümler | Next.js 16.5.1, React 19.3, TypeScript 5.9, Tailwind 4.3, `@supabase/ssr` 0.12.7, zod 4 | Next 16'da `middleware.ts` yerine `proxy.ts` |
+| Önerilenden farklı | shadcn/ui, Recharts, React Hook Form **eklenmedi** | İlk sürüm için gereksiz bağımlılık; katkı çubukları düz CSS, formlar sunucu eylemi + zod |
+| Kimlik | Supabase Auth e-posta + şifre; oturum çerezde; sayfalar `getUser()` ile doğrular | Doğrulama bağlantısı `/auth/confirm` (PKCE `code` ve `token_hash` ikisi de destekli) |
+| Telefon | `signUp` meta verisine yazılır; ilk panel açılışında `profiles.phone`'a aktarılır | DB rolünün 1.2 sorusuna web'in cevabı |
+| Satış/kira amacı | `properties.attributes.listing_intent = "sale"` | Şemada ayrı alan yok; DB rolüne öneri olarak iletildi |
+| Hesaplayıcı çağrısı | Sunucu eylemi → `POST /v1/predict {property_id}` + kullanıcının JWT'si | Tarayıcı servisi doğrudan çağırmaz → CORS gerekmez |
+| Render uykusu | Sayfa açılınca `/api/isit` ile uyandırma; 6 sn sonra "Hesaplayıcı hazırlanıyor…" metni; 75 sn zaman aşımı; uyanma hatasında bir kez kendiliğinden yeniden deneme | |
+| Ekran | Ana öğe aralık; orta değer ikincil; katkılar ortası sıfır çubuklar ("tahmin edildi" etiketi); uyarılar Türkçe; düşük güven etiketi; KFE notu | Hesaplayıcı talimatları 2.2.1 |
+| Güvenlik | Gizli anahtar web'de yok; `sonra=` yönlendirmesi yalnızca site içi yol; `/api/isit` oturum ister; Supabase hata metinleri kullanıcıya genel Türkçe mesajla | |
+
+**Denendi (geliştirme ortamında):** `npm run lint` (tip denetimi) temiz; `npm test` 9/9; `npm run build` başarılı; `next start` ile sayfalar 200, korumalı sayfalar girişe 307, `/api/isit` oturumsuz 401, olmayan sayfa 404, `//kotu.com` yönlendirmesi engelli; kayıt formu doğrulama hataları ve tahmin ekranı örnek veriyle ekran görüntüsünden kontrol edildi.
+
+**Denenmedi / varsayıldı:** Geliştirme ortamı Supabase'e ağ erişimi olmadığı için gerçek kayıt, giriş, e-posta doğrulama, taşınmaz kaydı ve uçtan uca tahmin **denenmedi**. `property_types`, `v_neighborhoods_full`, `predictions` sorguları migration'lardaki şemaya göre yazıldı.

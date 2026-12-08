@@ -1,0 +1,41 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+
+/** Her istekte Supabase oturumunu yeniler; korumalı sayfalara oturumsuz erişimi girişe yönlendirir.
+ *  Not: bu yalnızca kullanıcı deneyimi içindir — asıl yetki veri tabanındaki RLS'tedir. */
+const KORUMALI = ["/panel", "/tasinmaz"];
+
+export async function proxy(request: NextRequest) {
+  let response = NextResponse.next({ request });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return response; // yapılandırılmamış ortam: sayfalar kendi hata mesajını gösterir
+
+  const supabase = createServerClient(url, key, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      },
+    },
+  });
+
+  // getUser() sunucuya sorar (JWT'yi doğrular); getSession()'a güvenilmez.
+  const { data: { user } } = await supabase.auth.getUser();
+  const path = request.nextUrl.pathname;
+  if (!user && KORUMALI.some((p) => path === p || path.startsWith(p + "/"))) {
+    const to = request.nextUrl.clone();
+    to.pathname = "/giris";
+    to.searchParams.set("sonra", path);
+    return NextResponse.redirect(to);
+  }
+  return response;
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+};

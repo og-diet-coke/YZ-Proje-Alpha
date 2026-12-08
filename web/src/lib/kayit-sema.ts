@@ -1,0 +1,26 @@
+import { z } from "zod";
+
+/** Kayıt formu. Telefon DB'deki profiles_phone_format_chk ile aynı biçim. */
+export const TELEFON_DESENI = /^\+?[0-9 ()-]{7,20}$/;
+
+export const kayitSema = z.object({
+  full_name: z.string().trim().min(2, "Ad soyad en az 2 karakter olmalı.").max(100, "Ad soyad çok uzun."),
+  email: z.string().trim().toLowerCase().email("Geçerli bir e-posta adresi girin."),
+  phone: z
+    .string()
+    .trim()
+    .regex(TELEFON_DESENI, "Telefon numarasını rakamlarla girin (ör. 0532 123 45 67)."),
+  password: z.string().min(8, "Şifre en az 8 karakter olmalı.").max(72, "Şifre en fazla 72 karakter olabilir."),
+  kvkk: z.literal("on", { error: "Devam etmek için aydınlatma metnini onaylayın." }),
+});
+
+export const girisSema = z.object({
+  email: z.string().trim().toLowerCase().email("Geçerli bir e-posta adresi girin."),
+  password: z.string().min(1, "Şifrenizi girin."),
+});
+
+export function hatalariTopla(issues: { path: PropertyKey[]; message: string }[]): Record<string, string> {
+  const h: Record<string, string> = {};
+  for (const i of issues) h[String(i.path[0] ?? "_")] ??= i.message;
+  return h;
+}
