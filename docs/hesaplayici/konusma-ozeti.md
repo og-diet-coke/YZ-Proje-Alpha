@@ -144,3 +144,11 @@ Ayrıntılı adımlar konuşmada verildi; özet:
 - Uyarı: `StarletteDeprecationWarning` (httpx ↔ TestClient) — yalnızca testleri etkiler, zararsız.
 - Kaggle "Izmir-House-Prices": lisans **MIT** (kullanıcı teyit etti). Sütunlar: `left, price, room, salon, area, age, province, district`. Mahalle, kat, net/brüt ayrımı ve ilan tarihi **yok** → yalnızca İzmir, ilçe düzeyinde model; `area`'nın brüt mü net mi olduğu belirsiz; `left` sütununun anlamı belirsiz.
 - Google Cloud 1.500 TL ön ödeme istedi → Cloud Run askıda (bkz. `docs/web/konusma-ozeti.md`).
+
+### 10.8 2026-12-08 — İzmir veri seti incelemesi (kullanıcının makinesinde `izmir_incele.py`)
+- 5.841 satır, tek il (İzmir), 30 ilçenin hepsi DB'deki ilçelerle eşleşti (adlarda baş/son boşluk).
+- `left` = **taşınmaz türü** (Daire 4.295, Villa 787, Müstakil 402, Yazlık 172, Bina 90, Residence 38, Köy 20, Yalı 13, diğer küçük gruplar).
+- `area`: medyan 130 m², 3+1 ağırlıklı → **brüt alan** varsayıldı (net alan yok).
+- Fiyat: medyan 3,95 M TL; m² fiyatı medyan 32.917 TL (İzmir 2024 düzeyiyle tutarlı). Uç değerler var: en düşük 650 TL (kiralık/yanlış giriş olası), en yüksek 10 milyar TL; m² fiyatı 10 TL – 83 M TL.
+- Plan: tür eşlemesi (Daire→apartment, Villa/Yalı→villa, Müstakil/Köy→detached_house, Residence→residence, Yazlık/diğer→other; **Bina, Çiftlik, Dağ, Kooperatif, Prefabrik dışarıda**), sert eleme (m² fiyatı < 5.000 veya > 500.000 TL, alan < 20 veya > 1.000 m², yaş > 120), ardından mevcut IQR uç değer işaretlemesi.
+- Kısıt: `properties.neighborhood_id` zorunlu ve veri setinde mahalle yok → veri DB'ye ilan olarak **yazılmaz**; model doğrudan CSV'den eğitilir. Fiyatlar 2024 düzeyinde → 2026'ya taşıma yöntemi kullanıcı kararı.
