@@ -1,12 +1,35 @@
 """Yerel ortam kontrolü.  Çalıştır:  python scripts/check_env.py
-İsteğe bağlı SALT-OKUNUR veri tabanı kontrolü için önce ALPHA_DATABASE_URL ayarla (hiçbir şey yazmaz).
+İsteğe bağlı SALT-OKUNUR veri tabanı kontrolü için hesaplayici/.env dosyasına ALPHA_DATABASE_URL yaz
+(betik .env'yi kendisi okur; hiçbir şey yazmaz).
 Çıktının tamamını Hesaplayıcı'ya yapıştırabilirsin."""
 import importlib
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "src"))
 failed = []
+
+
+def load_dotenv(path):
+    """hesaplayici/.env → ortam değişkenleri (zaten tanımlı olanlar ezilmez). Değerler ekrana yazılmaz."""
+    if not os.path.exists(path):
+        return []
+    keys = []
+    with open(path, encoding="utf-8-sig") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k, v = k.strip(), v.split(" #")[0].strip().strip('"').strip("'")
+            if k and v and k not in os.environ:
+                os.environ[k] = v; keys.append(k)
+    return keys
+
+
+_loaded = load_dotenv(os.path.join(HERE, "..", ".env"))
+print(f"[BİLGİ] .env: {', '.join(_loaded) if _loaded else 'bulunamadı veya boş'}")
 
 
 def step(name, fn):
