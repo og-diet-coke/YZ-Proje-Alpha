@@ -10,3 +10,19 @@
 - **Kullanım (kullanıcı kararı 2026-12-08):** YALNIZCA Hesaplayıcı'nın başlangıç eğitim verisi; asıl veri web kurulunca kullanıcılardan gelecek. Fiyatlar TCMB KFE (İzmir) ile güncel düzeye taşınır (DB'ye ilan olarak yazılmaz; `properties.neighborhood_id` zorunlu olduğu için). Bkz. `docs/hesaplayici/konusma-ozeti.md`.
 
 MIT lisansı gereği bu dosyayla birlikte telif bildirimi ve lisans metni korunur.
+
+## Fiyat düzeyi güncellemesi (TCMB Konut Fiyat Endeksi, İzmir, 2023=100)
+Veri setinde ilan tarihi yok; "2024" kabul edilir ve **2024 ortalaması** referans alınır.
+
+| Nokta | Değer | Kaynak / hesap |
+|---|---|---|
+| Aralık 2025 | 199,2 (yıllık +%30,8) | Haber, TCMB bülteni aktarımı |
+| Aralık 2024 | ≈ 152,3 | 199,2 / 1,308 |
+| Aralık 2023 | ≈ 121,6 | 152,3 / 1,252 (Aralık 2024 yıllık +%25,2) |
+| 2024 ortalaması | ≈ 137,7 | Aralık 2023'ten aylık eşit büyüme varsayımıyla |
+| Ağustos 2026 | 229,6 (yıllık +%23,3) | Haber, TCMB bülteni aktarımı |
+| Ekim 2026 | ≈ 230,5 | Eylül +%1,0, Ekim −%0,6 |
+
+**Çarpan ≈ 1,674** (230,5 / 137,7). Veri yılın başına aitse ≈1,89, sonuna aitse ≈1,51 olurdu → bu belirsizlik
+modelin aralığına ayrıca yansıtılmaz, ekranda "2024 ilanlarından, KFE ile güncellendi" notuyla belirtilir.
+Rakamlar haber kaynaklarından derlendi; TCMB EVDS (`TP.KFE.TR31`) bu ortamdan erişilemedi — fırsat olunca resmî seriden teyit edilmeli.
