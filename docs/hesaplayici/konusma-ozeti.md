@@ -173,3 +173,9 @@ Ayrıntılı adımlar konuşmada verildi; özet:
 - **Kapsam:** yalnızca İzmir ilçeleri; diğer illerde `unseen_district` uyarısı ve yedek davranış. Fiyatlar 2024 ilan fiyatı × KFE; ekranda not gösterilmeli.
 - **Yayın:** Model yerelde (`models/izmir_0.1.0.json`); uzak DB/Storage'a **yayımlanmadı** (Storage anahtarı Render kurulumunda verilecek).
 - **İyileştirme adayları:** oda sayısını özellik olarak eklemek (veri setinde var; DB'de `properties.attributes` içinde tutulabilir) — şema/özellik kararı gerektirir.
+
+### 10.10 2026-12-08 — Web bağlantısı için model yayını
+
+- Web iskeleti kayıtlı taşınmazla tahmin istiyor (`property_id`) → bu yol yalnızca **DB'de aktif model sürümü** varken çalışır (`model_version_id` zorunlu; dosya modunda `503 db_not_configured`).
+- `publish_model.py` önceden yalnızca DB'deki eğitim verisiyle (`v_training_dataset`, şu an 0 satır) eğitiyordu → **`--from-file` seçeneği eklendi**: `train_izmir.py`'nin ürettiği modeli yeniden eğitmeden Storage'a yükler, taslak kaydeder, `--activate` ile aktifleştirir. Eğitim verisinin kendisi DB'ye yazılmaz; sürüm notuna kaynak dosya ve etiket yazılır.
+- **Denendi:** `--from-file models/izmir_0.1.0.json --dry-run` (metrikler 10.9 ile aynı), olmayan dosyada çıkış kodu 2; testler 49/49. **Denenmedi:** gerçek yükleme (gizli anahtar kullanıcıda).

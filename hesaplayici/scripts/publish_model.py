@@ -4,6 +4,8 @@ Kullanım (ortam değişkenleri: ALPHA_DATABASE_URL, ALPHA_SUPABASE_URL, ALPHA_S
   python scripts/publish_model.py --version 0.1.0                 # DB'deki gerçek veriyle eğit, TASLAK kaydet
   python scripts/publish_model.py --version 0.1.0 --activate      # ... ve aktifleştir (API en geç 5 dk'da alır)
   python scripts/publish_model.py --version 0.0.1 --synthetic-demo --dry-run   # yalnızca yerelde dene, hiçbir şey yazma
+  python scripts/publish_model.py --version 0.1.0 --from-file models/izmir_0.1.0.json --activate
+      # train_izmir.py'nin ürettiği (DB dışı kaynakla eğitilmiş) modeli yayımla — eğitim verisi DB'ye yazılmaz
 
 `--synthetic-demo`: SENTETİK veriyle eğitilmiş demo modeli. Uzak DB'ye yazılması proje kararıyla
 YASAKTI; bu bayrak yalnızca kullanıcı açıkça isterse ve `--i-understand-synthetic` ile birlikte çalışır.
@@ -20,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from alpha_calc import db, storage  # noqa: E402
 from alpha_calc.synthetic import make_synthetic  # noqa: E402
-from alpha_calc.training import InsufficientData, train  # noqa: E402
+from alpha_calc.training import Bundle, InsufficientData, train  # noqa: E402
 
 
 def main() -> int:
@@ -30,11 +32,24 @@ def main() -> int:
     ap.add_argument("--activate", action="store_true")
     ap.add_argument("--synthetic-demo", action="store_true")
     ap.add_argument("--i-understand-synthetic", action="store_true")
+    ap.add_argument("--from-file", type=Path, default=None,
+                    help="önceden eğitilmiş model dosyası (ör. models/izmir_0.1.0.json); yeniden eğitmez")
     ap.add_argument("--dry-run", action="store_true", help="eğit ve özetle; Storage/DB'ye yazma")
     a = ap.parse_args()
 
     name = a.name or ("demo_synthetic_sale" if a.synthetic_demo else "price_sale")
-    if a.synthetic_demo:
+    notes = None
+    if a.from_file is not None:
+        if a.synthetic_demo:
+            print("--from-file ile --synthetic-demo birlikte kullanılamaz.", file=sys.stderr)
+            return 2
+        if not a.from_file.exists():
+            print(f"Model dosyası yok: {a.from_file} (önce: python scripts/train_izmir.py --version {a.version})",
+                  file=sys.stderr)
+            return 2
+        bundle = Bundle.from_json(a.from_file.read_text(encoding="utf-8"))
+        notes = f"Dosyadan yayımlandı: {a.from_file.name} — {bundle.meta.get('label', '')}"
+    elif a.synthetic_demo:
         if not a.dry_run and not a.i_understand_synthetic:
             print("Sentetik modeli uzak DB'ye yazmak için --i-understand-synthetic gerekli.", file=sys.stderr)
             return 2
@@ -61,7 +76,7 @@ def main() -> int:
     storage.upload_text(path, text)  # üzerine yazmaz; aynı sürüm ikinci kez yüklenemez
     with db.connect() as conn:
         mv_id = db.register_model(conn, bundle, name, a.version, artifact_path=path,
-                                  notes="SENTETİK DEMO — gerçek piyasayı temsil etmez" if a.synthetic_demo else None)
+                                  notes="SENTETİK DEMO — gerçek piyasayı temsil etmez" if a.synthetic_demo else notes)
         print(f"taslak kaydedildi: model_version_id={mv_id}")
         if a.activate:
             print("aktifleştirildi:", db.activate_model(conn, mv_id))
