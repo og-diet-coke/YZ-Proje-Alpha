@@ -106,5 +106,22 @@ else:
         return f"{name} (PG {pg}); v_training_dataset (sale) = {len(df)} satır; {res}"
     step("veri tabanı (salt-okunur)", dbcheck)
 
+if os.getenv("ALPHA_SUPABASE_URL") or os.getenv("ALPHA_SUPABASE_SERVICE_KEY"):
+    def supa():
+        from alpha_calc import storage
+        return storage.check_access()  # biçim denetimi + salt-okunur erişim; anahtar yazdırılmaz
+    step("Supabase Storage anahtarı (salt-okunur)", supa)
+else:
+    print("[ATLA ] Supabase Storage: ALPHA_SUPABASE_URL / ALPHA_SUPABASE_SERVICE_KEY tanımlı değil (model yayını için gerekli)")
+
+if os.getenv("ALPHA_JWT_SECRET"):
+    def jwt_secret():
+        v = os.environ["ALPHA_JWT_SECRET"].strip()
+        assert all(ord(ch) <= 127 for ch in v) and " " not in v, \
+            "özel karakter/boşluk içeriyor (belgedeki '…' yer tutucusu mu?) — Supabase'den yeniden kopyalayın"
+        assert len(v) >= 32, f"çok kısa ({len(v)} karakter) — eksik kopyalanmış olabilir"
+        return f"biçim uygun ({len(v)} karakter; değer yazdırılmadı)"
+    step("ALPHA_JWT_SECRET biçimi", jwt_secret)
+
 print("\nSONUÇ:", "her şey yolunda" if not failed else f"{len(failed)} adım başarısız: {', '.join(failed)}")
 sys.exit(1 if failed else 0)

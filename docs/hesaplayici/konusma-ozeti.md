@@ -180,3 +180,9 @@ Ayrıntılı adımlar konuşmada verildi; özet:
 - `publish_model.py` önceden yalnızca DB'deki eğitim verisiyle (`v_training_dataset`, şu an 0 satır) eğitiyordu → **`--from-file` seçeneği eklendi**: `train_izmir.py`'nin ürettiği modeli yeniden eğitmeden Storage'a yükler, taslak kaydeder, `--activate` ile aktifleştirir. Eğitim verisinin kendisi DB'ye yazılmaz; sürüm notuna kaynak dosya ve etiket yazılır.
 - **Denendi:** `--from-file models/izmir_0.1.0.json --dry-run` (metrikler 10.9 ile aynı), olmayan dosyada çıkış kodu 2; testler 49/49. **Denenmedi:** gerçek yükleme (gizli anahtar kullanıcıda).
 - API (`uvicorn`) ve `publish_model.py` artık **`hesaplayici/.env`'yi kendiliğinden okur** (`alpha_calc/envfile.py`; tanımlı ortam değişkenini ezmez; Render/Cloud Run'da devre dışı). Testler `tests/conftest.py` ile `.env`'yi okumaz — **denendi:** sahte bir `.env` varken 51/51 test geçti, API içe aktarılınca `.env` okundu.
+
+### 10.11 2026-12-13 — Kullanıcının ilk yayın denemesi
+
+- `train_izmir.py` kullanıcının makinesinde (ilçe kimlikleri DB'den) **geliştirme ortamıyla birebir aynı** metrikleri verdi (test MdAPE %22,6, aralık kapsaması %81,4; Karşıyaka örneği 7.980.405 TL) → DB kimlikleri ile anlık görüntü dosyası tutarlı.
+- `publish_model.py --version 0.1.1 --from-file …` → `UnicodeEncodeError: 'latin-1' … '…'`: `ALPHA_SUPABASE_SERVICE_KEY` değeri `…` ile başlıyordu (talimattaki yer tutucu karaktere karışmış). İstek gönderilmeden çöktüğü için **Storage'a ve DB'ye hiçbir şey yazılmadı**.
+- Düzeltmeler: `storage.config_problems()` (URL/anahtar biçimi; mesajlar anahtarı içermez), `publish_model.py` hatayı Türkçe mesaj + çıkış kodu 4 ile bildirir, `check_env.py` anahtarı **salt-okunur** Storage isteğiyle (`GET /storage/v1/bucket/models`) ve `ALPHA_JWT_SECRET` biçimini denetler; `train_izmir.py`'deki Pandas4Warning giderildi. Testler 53/53.

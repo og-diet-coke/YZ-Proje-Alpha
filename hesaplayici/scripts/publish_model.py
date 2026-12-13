@@ -75,7 +75,13 @@ def main() -> int:
         print("--dry-run: hiçbir şey yazılmadı.")
         return 0
 
-    storage.upload_text(path, text)  # üzerine yazmaz; aynı sürüm ikinci kez yüklenemez
+    try:
+        storage.upload_text(path, text)  # üzerine yazmaz; aynı sürüm ikinci kez yüklenemez
+    except storage.StorageError as e:
+        print(f"Storage'a yüklenemedi, hiçbir şey kaydedilmedi: {e}", file=sys.stderr)
+        if "409" in str(e) or "400" in str(e):
+            print("Bu sürüm daha önce yüklenmiş olabilir; farklı bir --version deneyin.", file=sys.stderr)
+        return 4
     with db.connect() as conn:
         mv_id = db.register_model(conn, bundle, name, a.version, artifact_path=path,
                                   notes="SENTETİK DEMO — gerçek piyasayı temsil etmez" if a.synthetic_demo else notes)

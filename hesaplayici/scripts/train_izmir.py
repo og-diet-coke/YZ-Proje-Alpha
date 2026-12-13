@@ -73,7 +73,7 @@ def main() -> int:
     from alpha_calc.quality import flag_price_outliers
     from alpha_calc.schema import COLS as c, CONFIG
     d, _ = _clean(df, c)
-    d = d.join(flag_price_outliers(d, c, CONFIG).drop(columns=[x for x in [] if x]), rsuffix="_q")
+    d = d.join(flag_price_outliers(d, c, CONFIG))  # training.train ile aynı: çakışan sütun yok
     d = d[~d["excluded_from_training"]].reset_index(drop=True)
     tr, ca, te = time_group_split(d, c)
     ppm = (d.loc[tr, c.target] / d.loc[tr, c.gross]).groupby(d.loc[tr, c.district]).median()
