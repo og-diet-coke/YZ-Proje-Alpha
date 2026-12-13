@@ -15,7 +15,8 @@ export default async function GirisSayfasi({ searchParams }: { searchParams: Pro
     <div className="mx-auto max-w-md space-y-4">
       <h1 className="text-2xl font-bold">Giriş yap</h1>
       {q.dogrulama === "hata" && (
-        <Bildirim tur="hata">Doğrulama bağlantısı geçersiz veya süresi dolmuş. Tekrar kayıt olmayı ya da giriş yapmayı deneyin.</Bildirim>
+        <Bildirim tur="hata">Bağlantı geçersiz ya da süresi dolmuş. Bağlantıyı, isteği yaptığınız tarayıcıda açtığınızdan emin olun;
+          gerekirse giriş yapmayı deneyin ya da yeni bir şifre yenileme bağlantısı isteyin.</Bildirim>
       )}
       <GirisFormu sonra={sonra} />
     </div>

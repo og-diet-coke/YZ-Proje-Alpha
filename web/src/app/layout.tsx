@@ -38,7 +38,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </header>
         <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
         <footer className="mx-auto max-w-5xl px-4 pb-8 text-xs text-stone-500">
-          Alpha sürüm — ders projesi. Gösterilen fiyatlar tahmindir; ekspertiz raporu yerine geçmez.
+          Alpha sürüm — ders projesi. Gösterilen fiyatlar tahmindir; ekspertiz raporu yerine geçmez. ·{" "}
+          <Link href="/kvkk" className="underline hover:text-stone-700">Kişisel verilerin korunması</Link>
         </footer>
       </body>
     </html>

@@ -96,3 +96,12 @@ Ekran görüntüsünden çıkan düzeltmeler:
 - "Eksik" listesinde formda sorulmayan `street` gösterilmiyor.
 - Otomatik hesaplamadan sonra adresten `?yeni=1` kaldırılıyor → sayfa yenilenince tahmin tekrar istenmiyor (gereksiz kayıt oluşmuyor), "hesaplanıyor" bildirimi kayboluyor.
 - Geliştirme modunda görülen hydration uyarısı: bir tarayıcı eklentisi `<body>`'ye `vc-init` sınıfı ekliyordu (uygulama hatası değil) → `<body suppressHydrationWarning>`.
+
+### 5.2 2026-12-13 — Yayın öncesi üç eksik (kullanıcı kararı: önce `main`'e birleştir → eksikler → yayın → geri bildirim; tasarım en sona)
+
+- `main` = `claude/happy-bell-vb3u4l` (ileri sarma, çakışma yok). Yayın dalı `main` olacak.
+- **E-posta:** Supabase belgesi (Send emails with custom SMTP): özel SMTP yoksa e-posta **yalnızca proje ekibindeki adreslere** gider, diğerleri `Email address not authorized` alır; saatlik sınır düşük. → Gerçek kullanıcı için özel SMTP **zorunlu** (kayıt onayı ve şifre yenileme). Web bu hatayı Türkçe gösteriyor. Türkçe şablonlar: `docs/web/eposta-sablonlari/`. SMTP seçimi kullanıcıda (öneri: projeye özel yeni bir Gmail hesabı + uygulama şifresi; ücretsiz, günde ~500 e-posta, alan adı gerekmez).
+- **Şifre sıfırlama:** `/sifremi-unuttum` → e-posta → `/auth/confirm?sonra=/sifre-yenile` → yeni şifre. Hesap var/yok bilgisi sızdırılmaz. Bağlantı, isteğin yapıldığı tarayıcıda açılmalı (PKCE).
+- **KVKK:** `/kvkk` aydınlatma metni (md. 10 başlıkları: veri sorumlusu, veriler, amaçlar, hukuki sebep, aktarım/yurt dışı, saklama, md. 11 hakları). Veri sorumlusu adı/e-postası ortam değişkeninden (depo herkese açık). Kayıtta: aydınlatma onayı (zorunlu) + model geliştirme için **isteğe bağlı açık rıza**; ikisi de sürüm ve zamanla `user_metadata`'ya yazılıyor.
+- **Varsayıldı / hukuki not:** Metin ders projesi taslağıdır. Yurt dışı aktarım (KVKK md. 9, 2024 değişikliği) ve VERBİS gibi konular ticari kullanımda avukat incelemesi gerektirir.
+- **Denendi:** testler 11/11, tip denetimi, derleme; `/kvkk`, `/sifremi-unuttum`, `/sifre-yenile` 200; ekran görüntüleri. **Denenmedi:** gerçek sıfırlama e-postası (SMTP kurulunca kullanıcıda).

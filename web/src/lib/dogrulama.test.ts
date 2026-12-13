@@ -97,3 +97,14 @@ test("katkı değerleri ham kod yerine okunur metin (kullanıcı ekranı 2026-12
   assert.equal(gorunenDeger(k("floor", -1, "bodrum"), [], adlar), "Bodrum (−1)".replace("−", "-"));
   assert.equal(gorunenDeger(k("floor", 3, "1-3"), [], adlar), "3. kat");
 });
+
+import { sifreYenileSema } from "./kayit-sema.ts";
+
+test("şifre yenileme: iki şifre aynı olmalı; model izni isteğe bağlı", () => {
+  assert.ok(sifreYenileSema.safeParse({ password: "12345678", password2: "12345678" }).success);
+  const r = sifreYenileSema.safeParse({ password: "12345678", password2: "12345679" });
+  assert.ok(!r.success && r.error.issues[0].path[0] === "password2");
+  const temel = { full_name: "Ada Y", email: "a@b.co", phone: "0532 123 45 67", password: "12345678", kvkk: "on" };
+  assert.equal(kayitSema.parse(temel).model_izni, undefined);
+  assert.equal(kayitSema.parse({ ...temel, model_izni: "on" }).model_izni, "on");
+});

@@ -16,6 +16,8 @@ npm run dev                   # http://localhost:3000
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → Data API (veya API Keys) | Tarayıcıya gider, sır değil |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase → Project Settings → API Keys → **Publishable key** (`sb_publishable_…`) | Tarayıcıya gider; yetkiyi RLS belirler. Eski projelerde `anon` anahtarı da çalışır (`NEXT_PUBLIC_SUPABASE_ANON_KEY`) |
 | `HESAPLAYICI_URL` | Yerelde `http://localhost:8000`; yayında Render adresi | **Yalnızca sunucuda** kullanılır |
+| `SITE_URL` | Yayında web adresi (ör. `https://….vercel.app`) | E-posta bağlantıları buraya döner; yerelde boş |
+| `VERI_SORUMLUSU_ADI`, `VERI_SORUMLUSU_EPOSTA` | Sen belirlersin | `/kvkk` sayfasında görünür; kişisel bilgi olduğu için depoya yazılmaz |
 
 **Secret / service_role anahtarı web'e hiç konmaz.** Tüm sorgular kullanıcının kendi oturumuyla yapılır; kimin neyi gördüğünü veri tabanındaki RLS belirler.
 
@@ -35,7 +37,10 @@ npm run dev                   # http://localhost:3000
 | `/` | Tanıtım | Herkes |
 | `/kayit` | Ad soyad, e-posta, telefon, şifre, KVKK onayı → Supabase `signUp` | Oturumsuz |
 | `/giris` | E-posta + şifre | Oturumsuz |
-| `/auth/confirm` | E-posta doğrulama bağlantısının döndüğü adres (`code` veya `token_hash`) | — |
+| `/auth/confirm` | E-posta bağlantılarının döndüğü adres (`code` veya `token_hash`): kayıt onayı ve şifre yenileme | — |
+| `/sifremi-unuttum` | Şifre yenileme bağlantısı ister (hesabın var olup olmadığını söylemez) | Herkes |
+| `/sifre-yenile` | Yeni şifre belirleme (bağlantıyla açılan oturumda) | Oturum gerekli |
+| `/kvkk` | Aydınlatma metni (veri sorumlusu bilgisi ortam değişkeninden) | Herkes |
 | `/panel` | Kullanıcının taşınmazları + her birinin son önerisi | Giriş gerekli |
 | `/tasinmaz/yeni` | Taşınmaz formu (il → ilçe → mahalle zinciri DB'den) | Giriş gerekli |
 | `/tasinmaz/[id]` | Fiyat önerisi (aralık, katkılar, uyarılar), girilen bilgiler, geçmiş öneriler, silme | Sahibi |
@@ -58,6 +63,7 @@ Tarayıcı ──(çerezli oturum)──▶ Next.js sunucusu ──(kullanıcın
 ## Bilinen sınırlar (alpha)
 
 - E-posta doğrulaması Supabase'in ücretsiz e-posta servisiyle gider (saatte birkaç e-posta sınırı vardır).
-- Şifre sıfırlama ve profil düzenleme sayfası yok.
-- KVKK aydınlatma metni taslak; metin hazırlanınca bağlanacak.
+- Profil düzenleme ve "hesabımı sil" yok (silme talebi aydınlatma metnindeki e-postayla; DB rolünden RPC istendi).
+- Aydınlatma metni ders projesi için hazırlandı; ticari kullanımda hukuki inceleme gerekir.
+- E-posta şablonlarının Türkçe hâlleri: `docs/web/eposta-sablonlari/` (Supabase paneline yapıştırılır).
 - Uçtan uca (gerçek Supabase'e karşı) deneme geliştirme ortamından yapılamadı; bkz. `docs/web/konusma-ozeti.md` bölüm 5.

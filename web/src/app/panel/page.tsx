@@ -30,6 +30,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<Re
         <Link href="/tasinmaz/yeni" className="dugme">+ Yeni taşınmaz</Link>
       </div>
       {q.silindi && <Bildirim tur="bilgi">Taşınmaz silindi.</Bildirim>}
+      {q.sifre === "yenilendi" && <Bildirim tur="basari">Şifreniz güncellendi.</Bildirim>}
 
       {liste.length === 0 ? (
         <div className="kart text-center">

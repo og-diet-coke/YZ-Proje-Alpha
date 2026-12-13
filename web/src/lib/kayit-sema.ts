@@ -11,8 +11,19 @@ export const kayitSema = z.object({
     .trim()
     .regex(TELEFON_DESENI, "Telefon numarasını rakamlarla girin (ör. 0532 123 45 67)."),
   password: z.string().min(8, "Şifre en az 8 karakter olmalı.").max(72, "Şifre en fazla 72 karakter olabilir."),
-  kvkk: z.literal("on", { error: "Devam etmek için aydınlatma metnini onaylayın." }),
+  kvkk: z.literal("on", { error: "Devam etmek için aydınlatma metnini okuduğunuzu onaylayın." }),
+  model_izni: z.literal("on").optional(), // isteğe bağlı açık rıza (KVKK md. 5/1)
 });
+
+const sifre = z.string().min(8, "Şifre en az 8 karakter olmalı.").max(72, "Şifre en fazla 72 karakter olabilir.");
+
+export const sifremiUnuttumSema = z.object({
+  email: z.string().trim().toLowerCase().email("Geçerli bir e-posta adresi girin."),
+});
+
+export const sifreYenileSema = z
+  .object({ password: sifre, password2: z.string() })
+  .refine((d) => d.password === d.password2, { path: ["password2"], message: "Şifreler aynı değil." });
 
 export const girisSema = z.object({
   email: z.string().trim().toLowerCase().email("Geçerli bir e-posta adresi girin."),

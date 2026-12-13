@@ -17,6 +17,7 @@ export function GirisFormu({ sonra }: { sonra: string }) {
           defaultValue={durum.degerler?.email} aria-invalid={!!h.email} />
       </Alan>
       <Alan ad="password" etiket="Şifre" hata={h.password}>
+        <Link href="/sifremi-unuttum" className="float-right -mt-6 text-xs text-marka-700 hover:underline">Şifremi unuttum</Link>
         <input id="password" name="password" type="password" autoComplete="current-password" required className="girdi"
           aria-invalid={!!h.password} />
       </Alan>

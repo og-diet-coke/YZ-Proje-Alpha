@@ -33,15 +33,25 @@ export function KayitFormu() {
       <Alan ad="password" etiket="Şifre" hata={h.password} aciklama="En az 8 karakter.">
         <input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} className="girdi" />
       </Alan>
-      <div>
+      <div className="space-y-3">
+        <div>
+          <label className="flex items-start gap-2 text-sm text-stone-700">
+            <input type="checkbox" name="kvkk" className="mt-1" />
+            <span>
+              Kişisel verilerimin işlenmesine ilişkin{" "}
+              <Link href="/kvkk" target="_blank" className="font-medium text-marka-700 underline">aydınlatma metnini</Link>{" "}
+              okudum. <span className="text-stone-500">(zorunlu)</span>
+            </span>
+          </label>
+          {h.kvkk && <p className="hata" role="alert">{h.kvkk}</p>}
+        </div>
         <label className="flex items-start gap-2 text-sm text-stone-700">
-          <input type="checkbox" name="kvkk" className="mt-1" />
+          <input type="checkbox" name="model_izni" className="mt-1" />
           <span>
-            Kişisel verilerimin (ad, e-posta, telefon, taşınmaz bilgileri) fiyat önerisi sunulması amacıyla işlenmesine
-            ilişkin aydınlatma metnini okudum. <span className="text-stone-500">(Alpha sürüm: metin taslak aşamasında.)</span>
+            Taşınmaz bilgilerimin, adım ve iletişim bilgilerimden ayrılarak fiyat tahmin modelinin geliştirilmesinde
+            kullanılmasına açık rıza veriyorum. <span className="text-stone-500">(isteğe bağlı)</span>
           </span>
         </label>
-        {h.kvkk && <p className="hata" role="alert">{h.kvkk}</p>}
       </div>
       <button className="dugme w-full" disabled={bekliyor}>{bekliyor ? "Kaydediliyor…" : "Kayıt ol"}</button>
       <p className="text-center text-sm text-stone-600">
