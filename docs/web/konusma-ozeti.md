@@ -86,3 +86,13 @@ Ayrıntı: [`web/README.md`](../../web/README.md).
 **Denendi (geliştirme ortamında):** `npm run lint` (tip denetimi) temiz; `npm test` 9/9; `npm run build` başarılı; `next start` ile sayfalar 200, korumalı sayfalar girişe 307, `/api/isit` oturumsuz 401, olmayan sayfa 404, `//kotu.com` yönlendirmesi engelli; kayıt formu doğrulama hataları ve tahmin ekranı örnek veriyle ekran görüntüsünden kontrol edildi.
 
 **Denenmedi / varsayıldı:** Geliştirme ortamı Supabase'e ağ erişimi olmadığı için gerçek kayıt, giriş, e-posta doğrulama, taşınmaz kaydı ve uçtan uca tahmin **denenmedi**. `property_types`, `v_neighborhoods_full`, `predictions` sorguları migration'lardaki şemaya göre yazıldı.
+
+### 5.1 2026-12-13 — İlk uçtan uca deneme (kullanıcının makinesinde) ve düzeltmeler
+
+**Denendi (kullanıcı):** kayıt → e-posta doğrulama → giriş → taşınmaz (Daire, Bostanlı / Karşıyaka / İzmir, 120 m² brüt, 10 yaş) → Render yerine yerel Hesaplayıcı → **₺4,99 Mn – ₺12,76 Mn**, orta değer ₺7.980.405; tahmin DB'ye kaydedildi ve "Önceki öneriler"de göründü. Model `price_sale@0.1.1` (İzmir dosyasından yayımlandı).
+
+Ekran görüntüsünden çıkan düzeltmeler:
+- Katkı satırlarında ham kodlar (`neighborhood_id`, `apartment`) → okunur metin (`src/lib/katki-metni.ts`): konum, model mahalleyi tanımıyorsa "Karşıyaka geneli"; tür "Daire"; alan "120 m²", yaş "10 yıl", kat "Zemin kat / Bodrum (−1) / 3. kat".
+- "Eksik" listesinde formda sorulmayan `street` gösterilmiyor.
+- Otomatik hesaplamadan sonra adresten `?yeni=1` kaldırılıyor → sayfa yenilenince tahmin tekrar istenmiyor (gereksiz kayıt oluşmuyor), "hesaplanıyor" bildirimi kayboluyor.
+- Geliştirme modunda görülen hydration uyarısı: bir tarayıcı eklentisi `<body>`'ye `vc-init` sınıfı ekliyordu (uygulama hatası değil) → `<body suppressHydrationWarning>`.

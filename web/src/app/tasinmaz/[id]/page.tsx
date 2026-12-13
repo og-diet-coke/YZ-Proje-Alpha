@@ -27,7 +27,8 @@ export default async function TasinmazSayfasi({
   const [konumlar, turler, gecmis] = await Promise.all([konumAdlari([t.neighborhood_id]), turAdlari(), tahminGecmisi(t.id)]);
   const k = konumlar.get(t.neighborhood_id);
   const tur = turler.get(t.property_type_code ?? "");
-  const eksik = t.missing_fields.map((f) => ALAN_ADI[f] ?? f);
+  // Sokak formda sorulmuyor (ilk sürüm) → eksikler listesinde gösterilmez.
+  const eksik = t.missing_fields.filter((f) => f in ALAN_ADI).map((f) => ALAN_ADI[f]);
 
   const ozellikler: [string, string][] = [
     ["Tür", tur?.ad ?? "—"],
@@ -48,10 +49,14 @@ export default async function TasinmazSayfasi({
         <p className="text-sm text-stone-600">{k ? `${k.district_name} / ${k.province_name}` : ""} · Satılık</p>
       </div>
 
-      {q.yeni && <Bildirim tur="basari">Taşınmaz kaydedildi. Fiyat önerisi hesaplanıyor…</Bildirim>}
+      {q.yeni && <Bildirim tur="basari">Taşınmaz kaydedildi. Fiyat önerisi hesaplanıyor; ilk hesaplama bir dakikaya kadar sürebilir.</Bildirim>}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <TahminPaneli propertyId={t.id} otomatik={Boolean(q.yeni)} />
+        <TahminPaneli
+          propertyId={t.id}
+          otomatik={Boolean(q.yeni)}
+          adlar={{ mahalle: k?.neighborhood_name, ilce: k?.district_name, tur: tur?.ad }}
+        />
 
         <aside className="space-y-4">
           <section className="kart">

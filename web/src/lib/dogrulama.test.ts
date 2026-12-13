@@ -77,3 +77,23 @@ test("biçimler: Türkçe yüzde ve kısa TL", () => {
   assert.equal(formatYuzde(-4), "−%4");
   assert.match(formatTLKisa(7_980_405), /7,98/);
 });
+
+import { gorunenDeger } from "./katki-metni.ts";
+import type { Katki } from "./hesaplayici-types.ts";
+
+test("katkı değerleri ham kod yerine okunur metin (kullanıcı ekranı 2026-12-13)", () => {
+  const k = (feature: Katki["feature"], value_num: number | null, value_text: string | null) =>
+    ({ feature, label_tr: "", pct_effect: 0, try_effect: 0, is_imputed: false, value_num, value_text }) as Katki;
+  const adlar = { mahalle: "Bostanlı Mahallesi", ilce: "Karşıyaka", tur: "Daire" };
+  assert.equal(gorunenDeger(k("location", 1, "neighborhood_id"), ["unseen_neighborhood"], adlar), "Karşıyaka geneli");
+  assert.equal(gorunenDeger(k("location", 1, "neighborhood_id"), [], adlar), "Bostanlı Mahallesi");
+  assert.equal(gorunenDeger(k("location", 470, "district_id"), [], adlar), "Karşıyaka geneli");
+  assert.equal(gorunenDeger(k("property_type", null, "apartment"), [], adlar), "Daire");
+  assert.equal(gorunenDeger(k("net_gross_ratio", 0.85, null), [], adlar), "%85");
+  assert.equal(gorunenDeger(k("gross_area", 120, null), [], adlar), "120 m²");
+  assert.equal(gorunenDeger(k("building_age", 10, null), [], adlar), "10 yıl");
+  assert.equal(gorunenDeger(k("floor", null, "bilinmiyor"), [], adlar), "bilinmiyor");
+  assert.equal(gorunenDeger(k("floor", 0, "zemin"), [], adlar), "Zemin kat");
+  assert.equal(gorunenDeger(k("floor", -1, "bodrum"), [], adlar), "Bodrum (−1)".replace("−", "-"));
+  assert.equal(gorunenDeger(k("floor", 3, "1-3"), [], adlar), "3. kat");
+});

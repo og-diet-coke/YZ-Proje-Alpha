@@ -2,11 +2,14 @@ import type { Katki, Tahmin } from "@/lib/hesaplayici-types";
 import { UYARI_METNI, dusukGuven } from "@/lib/hesaplayici-types";
 import { formatTL, formatTLIsaretli, formatTLKisa, formatYuzde, formatSayi } from "@/lib/format";
 import { Bildirim } from "./Alan";
+import { gorunenDeger, type GorunenAdlar } from "@/lib/katki-metni";
 
 /** Modelin eğitim verisi 2024 İzmir ilanları + KFE güncellemesi (docs/hesaplayici/roller-arasi-talimatlar.md 2.2.1). */
 const KFE_NOTU = "Tahmin, 2024 İzmir ilanlarından konut fiyat endeksiyle güncellenerek üretilmiştir.";
 
-export function TahminGorunumu({ t }: { t: Tahmin }) {
+export type { GorunenAdlar } from "@/lib/katki-metni";
+
+export function TahminGorunumu({ t, adlar = {} }: { t: Tahmin; adlar?: GorunenAdlar }) {
   const dusuk = dusukGuven(t);
   const enBuyuk = Math.max(1, ...t.contributions.map((c) => Math.abs(c.pct_effect)));
   return (
@@ -41,7 +44,9 @@ export function TahminGorunumu({ t }: { t: Tahmin }) {
             yukarı ya da aşağı çeken etkiyi gösterir.
           </p>
           <ul className="space-y-2">
-            {t.contributions.map((c) => <KatkiSatiri key={c.feature} c={c} enBuyuk={enBuyuk} />)}
+            {t.contributions.map((c) => (
+              <KatkiSatiri key={c.feature} c={c} enBuyuk={enBuyuk} deger={gorunenDeger(c, t.warnings, adlar)} />
+            ))}
           </ul>
         </div>
       )}
@@ -53,12 +58,9 @@ export function TahminGorunumu({ t }: { t: Tahmin }) {
   );
 }
 
-function KatkiSatiri({ c, enBuyuk }: { c: Katki; enBuyuk: number }) {
+function KatkiSatiri({ c, enBuyuk, deger }: { c: Katki; enBuyuk: number; deger: string | null }) {
   const genislik = `${Math.max(2, (Math.abs(c.pct_effect) / enBuyuk) * 50)}%`;
   const arti = c.pct_effect >= 0;
-  const deger =
-    c.value_text ??
-    (c.value_num === null ? null : c.feature === "net_gross_ratio" ? `%${Math.round(c.value_num * 100)}` : formatSayi(c.value_num));
   return (
     <li className="grid grid-cols-[minmax(0,9rem)_1fr_minmax(0,7rem)] items-center gap-3 text-sm sm:grid-cols-[12rem_1fr_9rem]">
       <div className="min-w-0">

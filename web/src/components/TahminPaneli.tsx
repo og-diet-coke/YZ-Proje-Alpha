@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { tahminIste } from "@/app/tasinmaz/[id]/actions";
 import type { TahminSonucu } from "@/lib/hesaplayici-types";
-import { TahminGorunumu } from "./TahminGorunumu";
+import { TahminGorunumu, type GorunenAdlar } from "./TahminGorunumu";
 import { Bildirim } from "./Alan";
 
 /** Tahmin iste → sonucu göster. Render ücretsiz katmanda servis uyuyorsa ilk istek ~1 dk sürebilir; kullanıcıya söylenir. */
-export function TahminPaneli({ propertyId, otomatik }: { propertyId: string; otomatik: boolean }) {
+export function TahminPaneli({
+  propertyId, otomatik, adlar,
+}: { propertyId: string; otomatik: boolean; adlar: GorunenAdlar }) {
   const [sonuc, setSonuc] = useState<TahminSonucu | null>(null);
   const [bekliyor, baslat] = useTransition();
   const [uzun, setUzun] = useState(false);
@@ -32,7 +34,9 @@ export function TahminPaneli({ propertyId, otomatik }: { propertyId: string; oto
       } else {
         setSonuc(r);
       }
-      router.refresh(); // geçmiş listesini güncelle
+      // Geçmiş listesini güncelle; "?yeni=1" adresten kalkar → sayfa yenilenince tahmin tekrar istenmez,
+      // "hesaplanıyor" bildirimi de kaybolur.
+      router.replace(`/tasinmaz/${propertyId}`, { scroll: false });
     });
   }
 
@@ -67,7 +71,7 @@ export function TahminPaneli({ propertyId, otomatik }: { propertyId: string; oto
         </div>
       )}
 
-      {!bekliyor && sonuc && <SonucDurumu sonuc={sonuc} />}
+      {!bekliyor && sonuc && <SonucDurumu sonuc={sonuc} adlar={adlar} />}
       {!bekliyor && !sonuc && (
         <p className="text-sm text-stone-600">Girdiğiniz bilgilere göre bir satış fiyat aralığı hesaplamak için düğmeye basın.</p>
       )}
@@ -75,10 +79,10 @@ export function TahminPaneli({ propertyId, otomatik }: { propertyId: string; oto
   );
 }
 
-function SonucDurumu({ sonuc }: { sonuc: TahminSonucu }) {
+function SonucDurumu({ sonuc, adlar }: { sonuc: TahminSonucu; adlar: GorunenAdlar }) {
   switch (sonuc.durum) {
     case "tamam":
-      return <TahminGorunumu t={sonuc.tahmin} />;
+      return <TahminGorunumu t={sonuc.tahmin} adlar={adlar} />;
     case "veri_toplaniyor":
       return <Bildirim tur="bilgi">Hesaplayıcı için henüz yayımlanmış bir model yok; veriler toplanıyor. Lütfen daha sonra tekrar deneyin.</Bildirim>;
     case "uyaniyor":

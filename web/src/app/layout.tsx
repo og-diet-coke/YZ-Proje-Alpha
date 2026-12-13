@@ -13,7 +13,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const kullanici = await oturumKullanicisi();
   return (
     <html lang="tr">
-      <body className="min-h-screen antialiased">
+      {/* suppressHydrationWarning: bazı tarayıcı eklentileri <body>'ye sınıf ekliyor (ör. "vc-init"); yalnızca bu etiketi etkiler */}
+      <body className="min-h-screen antialiased" suppressHydrationWarning>
         <header className="border-b border-stone-200 bg-white">
           <nav className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
             <Link href="/" className="text-lg font-bold text-marka-700">Alpha Emlak</Link>
