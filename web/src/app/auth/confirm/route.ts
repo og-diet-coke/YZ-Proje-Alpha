@@ -2,6 +2,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { guvenliYol } from "@/lib/guvenli-yonlendirme";
+import { YENILEME_CEREZI, YENILEME_SAYFASI, YENILEME_SURESI_SN } from "@/lib/sifre-yenileme";
 
 /** E-posta doğrulama bağlantısı buraya gelir.
  *  İki biçim desteklenir: token_hash+type (önerilen şablon) ve code (PKCE varsayılanı). */
@@ -31,5 +32,12 @@ export async function GET(request: NextRequest) {
   } else {
     hedef.pathname = sonra;
   }
-  return NextResponse.redirect(hedef);
+  const yanit = NextResponse.redirect(hedef);
+  // Şifre yenileme bağlantısı: oturum yalnızca yeni şifreyi belirlemek için kullanılabilsin.
+  if (!hata && (type === "recovery" || sonra === YENILEME_SAYFASI)) {
+    yanit.cookies.set(YENILEME_CEREZI, "1", {
+      httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/", maxAge: YENILEME_SURESI_SN,
+    });
+  }
+  return yanit;
 }

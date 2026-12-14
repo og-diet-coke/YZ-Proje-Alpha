@@ -14,6 +14,9 @@ export default async function GirisSayfasi({ searchParams }: { searchParams: Pro
   return (
     <div className="mx-auto max-w-md space-y-4">
       <h1 className="text-2xl font-bold">Giriş yap</h1>
+      {q.sifre === "yenilendi" && (
+        <Bildirim tur="basari">Şifreniz güncellendi ve tüm oturumlarınız kapatıldı. Yeni şifrenizle giriş yapın.</Bildirim>
+      )}
       {q.dogrulama === "hata" && (
         <Bildirim tur="hata">Bağlantı geçersiz ya da süresi dolmuş. Bağlantıyı, isteği yaptığınız tarayıcıda açtığınızdan emin olun;
           gerekirse giriş yapmayı deneyin ya da yeni bir şifre yenileme bağlantısı isteyin.</Bildirim>

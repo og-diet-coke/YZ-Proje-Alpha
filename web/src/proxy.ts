@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { YENILEME_CEREZI, YENILEME_SAYFASI, yenilemedeIzinli } from "./lib/sifre-yenileme";
 
 /** Her istekte Supabase oturumunu yeniler; korumalı sayfalara oturumsuz erişimi girişe yönlendirir.
  *  Not: bu yalnızca kullanıcı deneyimi içindir — asıl yetki veri tabanındaki RLS'tedir. */
@@ -27,6 +28,13 @@ export async function proxy(request: NextRequest) {
   // getUser() sunucuya sorar (JWT'yi doğrular); getSession()'a güvenilmez.
   const { data: { user } } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
+  // Şifre yenileme bağlantısıyla açılmış oturum: yeni şifre belirlenmeden başka sayfaya geçilmez.
+  if (user && request.cookies.get(YENILEME_CEREZI) && !yenilemedeIzinli(path)) {
+    const to = request.nextUrl.clone();
+    to.pathname = YENILEME_SAYFASI;
+    to.search = "";
+    return NextResponse.redirect(to);
+  }
   if (!user && KORUMALI.some((p) => path === p || path.startsWith(p + "/"))) {
     const to = request.nextUrl.clone();
     to.pathname = "/giris";

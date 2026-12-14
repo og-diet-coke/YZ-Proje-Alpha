@@ -1,10 +1,15 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { girisSema, hatalariTopla, kayitSema, sifremiUnuttumSema, sifreYenileSema } from "@/lib/kayit-sema";
 import { KVKK_SURUM } from "@/lib/kvkk";
+import { YENILEME_CEREZI } from "@/lib/sifre-yenileme";
+
+async function yenilemeIsaretiniSil() {
+  (await cookies()).delete(YENILEME_CEREZI);
+}
 import { guvenliYol } from "@/lib/guvenli-yonlendirme";
 
 export type FormDurumu = { hatalar?: Record<string, string>; mesaj?: string; tamam?: boolean; degerler?: Record<string, string> };
@@ -44,6 +49,7 @@ export async function girisYap(_: FormDurumu, fd: FormData): Promise<FormDurumu>
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(r.data);
   if (error) return { mesaj: authHatasi(error.code, error.message), degerler };
+  await yenilemeIsaretiniSil();
   redirect(guvenliYol(fd.get("sonra")));
 }
 
@@ -82,6 +88,7 @@ export async function kayitOl(_: FormDurumu, fd: FormData): Promise<FormDurumu> 
 export async function cikisYap() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  await yenilemeIsaretiniSil();
   redirect("/");
 }
 
@@ -111,5 +118,16 @@ export async function sifreYenile(_: FormDurumu, fd: FormData): Promise<FormDuru
   if (!user) return { mesaj: "Şifre yenileme bağlantısının süresi dolmuş. Yeni bir bağlantı isteyin." };
   const { error } = await supabase.auth.updateUser({ password: r.data.password });
   if (error) return { mesaj: authHatasi(error.code, error.message) };
-  redirect("/panel?sifre=yenilendi");
+  // Güvenlik: tüm cihazlardaki oturumları kapat; kullanıcı yeni şifresiyle yeniden giriş yapsın.
+  await supabase.auth.signOut({ scope: "global" });
+  await yenilemeIsaretiniSil();
+  redirect("/giris?sifre=yenilendi"); // e-posta adresi adrese (URL) yazılmaz: geçmişe/günlüklere düşmesin
+}
+
+/** Şifre yenilemeden vazgeç: bağlantıyla açılan oturumu kapat. */
+export async function sifreYenilemedenVazgec() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  await yenilemeIsaretiniSil();
+  redirect("/giris");
 }

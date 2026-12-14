@@ -105,3 +105,10 @@ Ekran görüntüsünden çıkan düzeltmeler:
 - **KVKK:** `/kvkk` aydınlatma metni (md. 10 başlıkları: veri sorumlusu, veriler, amaçlar, hukuki sebep, aktarım/yurt dışı, saklama, md. 11 hakları). Veri sorumlusu adı/e-postası ortam değişkeninden (depo herkese açık). Kayıtta: aydınlatma onayı (zorunlu) + model geliştirme için **isteğe bağlı açık rıza**; ikisi de sürüm ve zamanla `user_metadata`'ya yazılıyor.
 - **Varsayıldı / hukuki not:** Metin ders projesi taslağıdır. Yurt dışı aktarım (KVKK md. 9, 2024 değişikliği) ve VERBİS gibi konular ticari kullanımda avukat incelemesi gerektirir.
 - **Denendi:** testler 11/11, tip denetimi, derleme; `/kvkk`, `/sifremi-unuttum`, `/sifre-yenile` 200; ekran görüntüleri. **Denenmedi:** gerçek sıfırlama e-postası (SMTP kurulunca kullanıcıda).
+
+### 5.3 2026-12-14 — Kullanıcı testi: şifre yenileme e-postası geldi (Gmail SMTP); geri bildirim
+
+- Supabase, Gmail SMTP için "kişisel e-posta sağlayıcısı, teslim edilebilirlik etkilenebilir" uyarısı verdi → alpha hacminde kabul; sorun olursa Brevo (ücretsiz, günde 300), ileride alan adı + Resend.
+- Konu satırına şablondaki açıklama ("Konu (Subject): …") kopyalanmıştı → açıklama şablondan çıkarıldı, ayrı `eposta-sablonlari/README.md` tablosu. "ders projesi (alpha sürüm)" e-postalardan kaldırıldı (kullanıcı isteği); başlığa yazı tipi eklendi (istemci eş aralıklı gösteriyordu).
+- **Kullanıcı isteği (güvenlik):** şifre yenilendikten sonra otomatik giriş olmasın → yeni şifre kaydedilince `signOut({ scope: "global" })` (tüm cihazlar) + `/giris?sifre=yenilendi`. Ek olarak bağlantıyla açılan oturum `alpha_sifre_yenileme` (httpOnly, 1 saat) çereziyle işaretlenir; `proxy.ts` bu çerez varken yalnızca `/sifre-yenile`, `/auth/*`, `/kvkk` yollarına izin verir; "Vazgeç" oturumu kapatır. Supabase'in bağlantı tıklanınca oturum açması kaldırılamaz (yeni şifreyi kaydetmek için gerekli); bu yüzden kısıt web tarafında.
+- **Denendi:** testler 12/12, tip denetimi, derleme. **Denenmedi:** gerçek akış (kullanıcıda).

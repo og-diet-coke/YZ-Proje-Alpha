@@ -108,3 +108,10 @@ test("şifre yenileme: iki şifre aynı olmalı; model izni isteğe bağlı", ()
   assert.equal(kayitSema.parse(temel).model_izni, undefined);
   assert.equal(kayitSema.parse({ ...temel, model_izni: "on" }).model_izni, "on");
 });
+
+import { yenilemedeIzinli } from "./sifre-yenileme.ts";
+
+test("şifre yenileme oturumunda yalnızca yenileme sayfası ve yardımcı yollar açık", () => {
+  for (const y of ["/sifre-yenile", "/auth/confirm", "/kvkk"]) assert.ok(yenilemedeIzinli(y), y);
+  for (const y of ["/", "/panel", "/tasinmaz/yeni", "/tasinmaz/abc", "/api/isit", "/sifre-yenile-x"]) assert.ok(!yenilemedeIzinli(y), y);
+});
