@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { kayitOl, type FormDurumu } from "../auth-actions";
 import { Alan, Bildirim } from "@/components/Alan";
+import { SifreGirdisi } from "@/components/SifreGirdisi";
 
 export function KayitFormu() {
   const [durum, eylem, bekliyor] = useActionState<FormDurumu, FormData>(kayitOl, {});
@@ -31,7 +32,7 @@ export function KayitFormu() {
         <input id="phone" name="phone" type="tel" autoComplete="tel" required className="girdi" defaultValue={d.phone} />
       </Alan>
       <Alan ad="password" etiket="Şifre" hata={h.password} aciklama="En az 8 karakter.">
-        <input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} className="girdi" />
+        <SifreGirdisi id="password" name="password" autoComplete="new-password" minLength={8} hata={!!h.password} />
       </Alan>
       <div className="space-y-3">
         <div>

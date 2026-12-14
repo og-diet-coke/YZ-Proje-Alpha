@@ -9,10 +9,17 @@ const tamsayi = (min: number, max: number, mesaj: string) =>
   z.preprocess(bos, z.coerce.number({ error: "Sayı girin." }).int("Tam sayı girin.").min(min, mesaj).max(max, mesaj).optional());
 const zorunluId = (mesaj: string) => z.preprocess(bos, z.coerce.number({ error: mesaj }).int().positive(mesaj));
 
+/** Kullanıcının taşınmaza verdiği ad (isteğe bağlı). DB: properties_title_chk (boş olamaz, ≤80). */
+export const baslikSema = z.preprocess(
+  (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : v),
+  z.string().max(80, "Ad en fazla 80 karakter olabilir.").optional().transform((v) => (v ? v : undefined)),
+);
+
 export const KAT_UYGULANAMAZ = new Set(["villa", "detached_house"]);
 
 export const tasinmazSema = z
   .object({
+    title: baslikSema,
     amac: z.enum(["sale"], { error: "Şimdilik yalnızca satılık taşınmazlar için fiyat önerisi verilebiliyor." }),
     property_type_code: z.string({ error: "Taşınmaz türünü seçin." }).min(1, "Taşınmaz türünü seçin."),
     province_id: zorunluId("İl seçin."),

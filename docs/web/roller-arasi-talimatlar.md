@@ -26,6 +26,7 @@ Bu belge diğer rollerin dosyalarını değiştirmez; istekler burada toplanır,
   - **Geçici (2026-12-08):** web `properties.attributes.listing_intent` = `"sale"` yazıyor. Ayrı bir sütun (ör. `listing_intent listing_type`) eklenirse web oraya geçer.
 - Verilen her tahmin `predictions` tablosunda kullanıcıya ve gayrimenkule bağlı kaydedilir; ev sahibi geçmiş tahminlerini görebilmeli.
 - Taşınmaz + ilk tahmin isteğinin tek adımda yazımı için RPC gerekebilir (Genel talimatlarda da geçiyor).
+- **Taşınmaz adı (2026-12-14) — yapıldı:** `properties.title` (≤80 karakter, boş olamaz, NULL = ad yok). Web formda ve sayfada yazıyor; eğitim görünümlerinde yok.
 
 ### 1.3.1 KVKK için istekler (2026-12-13)
 - **Onay kayıtları:** web şimdilik `auth.users.raw_user_meta_data` içine yazıyor: `kvkk_aydinlatma {surum, zaman}`, `model_egitimi_izni {surum, zaman} | null`. Meta veri kullanıcı tarafından değiştirilebilir olduğundan kalıcı kayıt için `profiles`'a sütun (ör. `kvkk_version`, `kvkk_accepted_at`, `training_consent_at`) ve kayıt tetikleyicisinde aktarım önerilir; web yazacak yere geçer.
@@ -42,3 +43,4 @@ Bu belge diğer rollerin dosyalarını değiştirmez; istekler burada toplanır,
 - **Web servisi sunucudan çağırıyor** (Next.js sunucu eylemi, kullanıcının JWT'siyle) → tarayıcıdan istek yok, `ALPHA_CORS_ORIGINS` gerekmez.
 - **Kiralık:** Kullanıcının yeni tanımı kira fiyat aralığını da içeriyor; **karar: ilk sürümde yalnızca satış**; kira modeli sonraki sürümde (bkz. `konusma-ozeti.md` 1.3).
 - Yanıtta **fiyat aralığı** (alt/üst) ve güven düzeyi zorunlu; ekranın ana öğesi aralık.
+- **Yeniden tahmin (2026-12-14) — yapıldı:** bilgiler ve model aynıysa yeni satır yazılmaz, yanıtta `reused: true` ve var olan `prediction_id`; web "değişmedi" notunu gösterir (bkz. `docs/hesaplayici/konusma-ozeti.md` 10.13).

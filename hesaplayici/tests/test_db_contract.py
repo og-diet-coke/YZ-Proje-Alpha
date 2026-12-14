@@ -120,3 +120,9 @@ PROPERTIES_LIVE_COLS = {"id", "province_id", "district_id", "neighborhood_id", "
                         "construction_year", "floor", "floor_label", "building_total_floors", "attributes",
                         "missing_fields", "completeness", "quality_flags", "owner_id", "created_by", "created_at",
                         "updated_at"}
+
+
+def test_reusable_prediction_query_is_scoped_to_user_and_property():
+    sql = db.LATEST_PREDICTION_SQL
+    assert sql.count("%s") == 3 and "requested_by = %s" in sql and "property_id = %s" in sql
+    assert "order by created_at desc" in sql and "limit 1" in sql and "::jsonb" in sql

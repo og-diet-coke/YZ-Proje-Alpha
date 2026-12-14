@@ -75,7 +75,10 @@ test("hesaplayıcı yanıtı → ekran durumu", async () => {
 test("biçimler: Türkçe yüzde ve kısa TL", () => {
   assert.equal(formatYuzde(16.3), "+%16,3");
   assert.equal(formatYuzde(-4), "−%4");
-  assert.match(formatTLKisa(7_980_405), /7,98/);
+  assert.equal(formatTLKisa(7_980_405), "₺7,98 Mn");
+  assert.equal(formatTLKisa(3_200_000), "₺3,2 Mn"); // sondaki sıfır yazılmaz (sunucu = tarayıcı)
+  assert.equal(formatTLKisa(850_000), "₺850 B");
+  assert.equal(formatTLKisa(1_250_000_000), "₺1,25 Mr");
 });
 
 import { gorunenDeger } from "./katki-metni.ts";
@@ -114,4 +117,44 @@ import { yenilemedeIzinli } from "./sifre-yenileme.ts";
 test("şifre yenileme oturumunda yalnızca yenileme sayfası ve yardımcı yollar açık", () => {
   for (const y of ["/sifre-yenile", "/auth/confirm", "/kvkk"]) assert.ok(yenilemedeIzinli(y), y);
   for (const y of ["/", "/panel", "/tasinmaz/yeni", "/tasinmaz/abc", "/api/isit", "/sifre-yenile-x"]) assert.ok(!yenilemedeIzinli(y), y);
+});
+
+import { kayittanTahmin, degisimYuzdesi } from "./tahmin-kaydi.ts";
+import { tasinmazBasligi, ozellikOzeti } from "./tasinmaz-ozeti.ts";
+import { baslikSema } from "./tasinmaz-sema.ts";
+
+test("kayıtlı öneri ayrıntılı görünüme çevrilir (kullanıcı isteği 2026-12-14)", () => {
+  const p = {
+    id: "p1", property_id: "t1", model_version_id: "m1", predicted_price: "4821144", price_lower: "3014933",
+    price_upper: "7709432", confidence_level: "0.800", baseline_price: "7435650",
+    warnings: ["unseen_district"], missing_fields: [], imputed_fields: [], created_at: "2026-12-15T01:09:00Z",
+  } as never;
+  const k = [
+    { feature_name: "floor", feature_value_text: "1-3", feature_value_num: 2, is_imputed: false, contribution: -0.001, contribution_try: -5297 },
+    { feature_name: "gross_area", feature_value_text: null, feature_value_num: "100", is_imputed: false, contribution: -0.1908, contribution_try: -1151174 },
+  ] as never;
+  const t = kayittanTahmin(p, k, { name: "price_sale", version: "0.1.1", training_row_count: 5505, trained_at: null });
+  assert.equal(t.price, 4821144);
+  assert.equal(t.price_lower, 3014933);
+  assert.equal(t.confidence_level, 0.8);
+  assert.equal(t.tier, "regression");
+  assert.equal(t.model.label, "price_sale 0.1.1");
+  assert.deepEqual(t.contributions.map((c) => c.feature), ["gross_area", "floor"]); // büyük etki önce
+  assert.equal(t.contributions[0].label_tr, "Brüt alan");
+  assert.equal(Math.round(t.contributions[0].pct_effect * 10) / 10, -17.4); // ekrandaki −%17,4
+  assert.equal(t.contributions[0].value_num, 100);
+  assert.equal(kayittanTahmin(p, [], null).model.label, "önceki model sürümü");
+  assert.equal(Math.round(degisimYuzdesi(100, 103)), 3);
+});
+
+test("başlık: kullanıcı adı öncelikli; yoksa mahalle · tür; özellik özeti ayırt edici", () => {
+  assert.equal(tasinmazBasligi({ title: "  Annemin evi " }, "Bostanlı Mahallesi", "Daire"), "Annemin evi");
+  assert.equal(tasinmazBasligi({ title: null }, "Alacamescit Mahallesi", "Daire"), "Alacamescit Mahallesi · Daire");
+  const t = { title: null, gross_area_m2: 100, net_area_m2: 93, building_age: 30, floor: 2, building_total_floors: 6 };
+  assert.equal(ozellikOzeti(t), "100 m² brüt · 93 m² net · 30 yaşında · 2. kat / 6 katlı");
+  assert.equal(ozellikOzeti({ ...t, net_area_m2: null, floor: 0, building_age: 0 }), "100 m² brüt · yeni bina · zemin kat / 6 katlı");
+  assert.equal(ozellikOzeti(t, false), "100 m² brüt · 93 m² net · 30 yaşında");
+  assert.equal(baslikSema.parse("  Deniz   manzaralı  "), "Deniz manzaralı");
+  assert.equal(baslikSema.parse("   "), undefined);
+  assert.ok(!baslikSema.safeParse("x".repeat(81)).success);
 });

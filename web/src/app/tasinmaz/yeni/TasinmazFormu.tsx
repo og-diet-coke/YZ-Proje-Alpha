@@ -42,6 +42,11 @@ export function TasinmazFormu({ turler }: { turler: TurSecenegi[] }) {
           {h.amac && <p className="hata">{h.amac}</p>}
         </fieldset>
 
+        <Alan ad="title" etiket="Taşınmaza bir ad verin (isteğe bağlı)" hata={h.title}
+          aciklama="Listede kolayca ayırt etmeniz için. Boş bırakırsanız mahalle ve türden otomatik bir ad oluşturulur.">
+          <input id="title" name="title" maxLength={80} className="girdi" placeholder="ör. Bostanlı'daki daire, Annemin evi" />
+        </Alan>
+
         <Alan ad="property_type_code" etiket="Taşınmaz türü" hata={h.property_type_code}>
           <select id="property_type_code" name="property_type_code" className="girdi" value={tur} onChange={(e) => setTur(e.target.value)}>
             {turler.map((t) => <option key={t.code} value={t.code}>{t.ad}</option>)}

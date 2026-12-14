@@ -3,6 +3,9 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tahminAl } from "@/lib/hesaplayici";
+import { baslikSema } from "@/lib/tasinmaz-sema";
+import { basligiKaydet } from "@/lib/veri";
+import { revalidatePath } from "next/cache";
 import type { TahminSonucu } from "@/lib/hesaplayici-types";
 
 /** Tarayıcı Hesaplayıcı'yı doğrudan çağırmaz: istek sunucudan, kullanıcının kendi oturum belirteciyle gider.
@@ -20,4 +23,17 @@ export async function tasinmazSil(propertyId: string): Promise<void> {
   const supabase = await createClient();
   await supabase.from("properties").delete().eq("id", propertyId); // RLS: yalnızca sahibi silebilir
   redirect("/panel?silindi=1");
+}
+
+export type BaslikDurumu = { hata?: string; tamam?: boolean };
+
+/** Taşınmazın adını değiştir (boş bırakılırsa ad kaldırılır, otomatik başlık kullanılır). */
+export async function basligiDegistir(propertyId: string, _: BaslikDurumu, fd: FormData): Promise<BaslikDurumu> {
+  const r = baslikSema.safeParse(fd.get("title"));
+  if (!r.success) return { hata: r.error.issues[0]?.message ?? "Ad geçersiz." };
+  const ok = await basligiKaydet(propertyId, r.data ?? null);
+  if (!ok) return { hata: "Ad kaydedilemedi. Lütfen tekrar deneyin." };
+  revalidatePath(`/tasinmaz/${propertyId}`);
+  revalidatePath("/panel");
+  return { tamam: true };
 }

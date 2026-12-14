@@ -41,9 +41,9 @@ npm run dev                   # http://localhost:3000
 | `/sifremi-unuttum` | Şifre yenileme bağlantısı ister (hesabın var olup olmadığını söylemez) | Herkes |
 | `/sifre-yenile` | Yeni şifre belirleme (bağlantıyla açılan oturumda) | Oturum gerekli |
 | `/kvkk` | Aydınlatma metni (veri sorumlusu bilgisi ortam değişkeninden) | Herkes |
-| `/panel` | Kullanıcının taşınmazları + her birinin son önerisi | Giriş gerekli |
+| `/panel` | Kullanıcının taşınmazları: taşınmaz başına tek kart (ad, özellik özeti, son öneri, öneri sayısı ve önceki öneriye göre değişim) | Giriş gerekli |
 | `/tasinmaz/yeni` | Taşınmaz formu (il → ilçe → mahalle zinciri DB'den) | Giriş gerekli |
-| `/tasinmaz/[id]` | Fiyat önerisi (aralık, katkılar, uyarılar), girilen bilgiler, geçmiş öneriler, silme | Sahibi |
+| `/tasinmaz/[id]` | Kayıtlı fiyat önerisi ayrıntılarıyla (aralık, katkılar, uyarılar), "aynı bilgilerle yeniden öner", tıklanabilir öneri geçmişi (`?tahmin=<kimlik>`), ad verme, girilen bilgiler, silme | Sahibi |
 | `/api/isit` | Render'da uyuyan Hesaplayıcı'yı önceden uyandırır | Giriş gerekli |
 
 ## Akış ve sorumluluklar
@@ -62,8 +62,9 @@ Tarayıcı ──(çerezli oturum)──▶ Next.js sunucusu ──(kullanıcın
 
 ## Bilinen sınırlar (alpha)
 
-- E-posta doğrulaması Supabase'in ücretsiz e-posta servisiyle gider (saatte birkaç e-posta sınırı vardır).
+- E-postalar (kayıt onayı, şifre yenileme) Supabase'e tanımlı özel SMTP ile gider (alpha: projeye özel Gmail hesabı; günlük gönderim sınırı vardır).
 - Profil düzenleme ve "hesabımı sil" yok (silme talebi aydınlatma metnindeki e-postayla; DB rolünden RPC istendi).
 - Aydınlatma metni ders projesi için hazırlandı; ticari kullanımda hukuki inceleme gerekir.
 - E-posta şablonlarının Türkçe hâlleri: `docs/web/eposta-sablonlari/` (Supabase paneline yapıştırılır).
-- Uçtan uca (gerçek Supabase'e karşı) deneme geliştirme ortamından yapılamadı; bkz. `docs/web/konusma-ozeti.md` bölüm 5.
+- Taşınmaz bilgileri kayıttan sonra düzenlenemiyor (yalnızca ad); bilgiler ve model değişmediyse yeniden öneri yeni kayıt açmaz.
+- Uçtan uca deneme kullanıcının makinesinde gerçek Supabase'e karşı yapılıyor; geliştirme ortamından yapılamaz. Bkz. `docs/web/konusma-ozeti.md` bölüm 5.

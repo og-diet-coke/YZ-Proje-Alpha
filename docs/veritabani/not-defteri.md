@@ -44,3 +44,10 @@ Biçim: **Karar / Değişiklik / Gözlem / Açık**, ardından neden ve etkilene
 3. Hesaplayıcı DB rolü kararı; özel rol açılırsa `BYPASSRLS`/yetki/`auth.uid()` notları (talimatlar 1.3) ve gerçek DB'de deneme.
 4. Gerçek psycopg bağlantısıyla yazma yolunun ilk çalıştırması; Storage REST yükleme.
 5. Yönetici ve içe aktarma politikalarının testi; `pg_cron` ile mahalle özeti yenileme; taşınmaz + ilan için RPC.
+
+## 2026-12-14 — `properties.title` (kullanıcının taşınmaza verdiği ad)
+- **Değişiklik:** Migration `20261214222659_properties_title` uzak projeye uygulandı (MCP): `title text` (NULL olabilir) + `properties_title_chk` (boş olamaz, ≤80 karakter). Yalnızca ekleme; var olan satırlar değişmedi.
+- **Neden:** Web isteği (kullanıcı geri bildirimi): liste kartlarındaki "Daire · 100 m²" gibi başlıklar karışıyor; kullanıcı kendi adını verebilmeli.
+- **Karar:** `attributes` yerine ayrı sütun — ad serbest metin, kişisel bilgi içerebilir; `attributes` ileride model özelliği olabilecek alanlar için. Eğitim görünümleri sütunu içermez (görünümler `*` açılımını oluşturulduğu anda dondurur).
+- **Doğrulandı (salt-okunur):** sütun `text`; kısıt tanımı beklenen; `v_training_dataset` / `v_listing_features` içinde `title` yok; dolu satır 0.
+- **Etki (Web):** taşınmaz formu ve sayfası adı yazar/düzenler (mevcut `properties_update` RLS). **Etki (Hesaplayıcı):** yok (`PROPERTY_SQL` sütunları açıkça seçer).

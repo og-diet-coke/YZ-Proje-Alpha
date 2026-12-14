@@ -21,6 +21,7 @@ export async function tasinmazOlustur(_: TasinmazFormDurumu, fd: FormData): Prom
     .from("properties")
     .insert({
       owner_id: kullanici.id,
+      title: v.title ?? null,
       neighborhood_id: v.neighborhood_id,
       property_type_code: v.property_type_code,
       gross_area_m2: v.gross_area_m2 ?? null,

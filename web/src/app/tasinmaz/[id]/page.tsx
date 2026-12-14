@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { tasinmazSil } from "./actions";
+import { basligiDegistir, tasinmazSil } from "./actions";
 import { TahminPaneli } from "@/components/TahminPaneli";
+import { BaslikDuzenle } from "@/components/BaslikDuzenle";
+import { OneriGecmisi } from "@/components/OneriGecmisi";
 import { Bildirim } from "@/components/Alan";
-import { formatSayi, formatTarih, formatTLKisa } from "@/lib/format";
+import { formatSayi, formatTarih, formatYuzde } from "@/lib/format";
 import { kullaniciGerekli } from "@/lib/oturum";
-import { konumAdlari, tahminGecmisi, tasinmazGetir, turAdlari } from "@/lib/veri";
+import { degisimYuzdesi } from "@/lib/tahmin-kaydi";
+import { ozellikOzeti, tasinmazBasligi } from "@/lib/tasinmaz-ozeti";
+import { konumAdlari, tahminDetayi, tahminGecmisi, tasinmazGetir, turAdlari } from "@/lib/veri";
 
 export const metadata: Metadata = { title: "Taşınmaz" };
 
@@ -27,8 +31,22 @@ export default async function TasinmazSayfasi({
   const [konumlar, turler, gecmis] = await Promise.all([konumAdlari([t.neighborhood_id]), turAdlari(), tahminGecmisi(t.id)]);
   const k = konumlar.get(t.neighborhood_id);
   const tur = turler.get(t.property_type_code ?? "");
+
+  // Gösterilecek öneri: adresteki ?tahmin= (bu taşınmazın geçmişindeyse), yoksa en sonuncusu.
+  const seciliId = gecmis.find((p) => p.id === q.tahmin)?.id ?? gecmis[0]?.id ?? null;
+  const secili = seciliId ? await tahminDetayi(seciliId, t.id) : null;
+  const seciliSatir = gecmis.find((p) => p.id === seciliId) ?? null;
+  const sonOneriMi = seciliId === null || seciliId === gecmis[0]?.id;
+
+  // Yeni öneri kaydedildiyse bir öncekine göre değişim (orta değer).
+  const yeniKayit = Boolean(q.kaydedildi) && sonOneriMi && gecmis.length > 0;
+  const oncekiDegisim =
+    yeniKayit && gecmis[1] ? degisimYuzdesi(gecmis[1].predicted_price, gecmis[0].predicted_price) : null;
+
   // Sokak formda sorulmuyor (ilk sürüm) → eksikler listesinde gösterilmez.
   const eksik = t.missing_fields.filter((f) => f in ALAN_ADI).map((f) => ALAN_ADI[f]);
+  const baslik = tasinmazBasligi(t, k?.neighborhood_name, tur?.ad);
+  const ozet = ozellikOzeti(t, tur?.katUygulanir ?? true);
 
   const ozellikler: [string, string][] = [
     ["Tür", tur?.ad ?? "—"],
@@ -41,24 +59,41 @@ export default async function TasinmazSayfasi({
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="space-y-1">
         <Link href="/panel" className="text-sm text-stone-500 hover:text-stone-800">← Taşınmazlarım</Link>
-        <h1 className="mt-1 text-2xl font-bold">
-          {tur?.ad ?? "Taşınmaz"}{k ? ` · ${k.neighborhood_name}` : ""}
-        </h1>
-        <p className="text-sm text-stone-600">{k ? `${k.district_name} / ${k.province_name}` : ""} · Satılık</p>
+        <BaslikDuzenle baslik={baslik} mevcut={t.title} eylem={basligiDegistir.bind(null, t.id)} />
+        <p className="text-sm text-stone-600">
+          {[t.title ? [tur?.ad, k?.neighborhood_name].filter(Boolean).join(" · ") : null,
+            k ? `${k.district_name} / ${k.province_name}` : null, "Satılık"].filter(Boolean).join(" · ")}
+        </p>
+        {ozet && <p className="text-sm text-stone-500">{ozet}</p>}
       </div>
 
       {q.yeni && <Bildirim tur="basari">Taşınmaz kaydedildi. Fiyat önerisi hesaplanıyor; ilk hesaplama bir dakikaya kadar sürebilir.</Bildirim>}
+      {yeniKayit && (
+        <Bildirim tur="basari">
+          Yeni fiyat önerisi kaydedildi.
+          {oncekiDegisim !== null &&
+            (Math.abs(oncekiDegisim) < 0.05
+              ? " Orta değer bir önceki öneriyle aynı."
+              : ` Orta değer bir önceki öneriye göre ${formatYuzde(oncekiDegisim)} değişti.`)}
+        </Bildirim>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <TahminPaneli
           propertyId={t.id}
-          otomatik={Boolean(q.yeni)}
+          otomatik={Boolean(q.yeni) && gecmis.length === 0}
           adlar={{ mahalle: k?.neighborhood_name, ilce: k?.district_name, tur: tur?.ad }}
+          kayitli={secili}
+          kayitliTarih={seciliSatir ? formatTarih(seciliSatir.created_at) : null}
+          sonOneriMi={sonOneriMi}
+          ayni={Boolean(q.ayni) && sonOneriMi}
         />
 
         <aside className="space-y-4">
+          <OneriGecmisi tasinmazId={t.id} gecmis={gecmis} seciliId={seciliId} />
+
           <section className="kart">
             <h2 className="mb-3 font-semibold">Girilen bilgiler</h2>
             <dl className="grid grid-cols-2 gap-y-2 text-sm">
@@ -72,25 +107,8 @@ export default async function TasinmazSayfasi({
             {eksik.length > 0 && (
               <p className="mt-3 text-xs text-stone-500">Eksik: {eksik.join(", ")}. Hesaplayıcı bunları tahmin eder.</p>
             )}
+            <p className="mt-3 text-xs text-stone-500">Eklendi: {formatTarih(t.created_at)}</p>
           </section>
-
-          {gecmis.length > 0 && (
-            <section className="kart">
-              <h2 className="mb-3 font-semibold">Önceki öneriler</h2>
-              <ul className="space-y-2 text-sm">
-                {gecmis.map((p) => (
-                  <li key={p.id} className="flex justify-between gap-2">
-                    <span className="text-stone-500">{formatTarih(p.created_at)}</span>
-                    <span className="font-medium">
-                      {p.price_lower !== null && p.price_upper !== null
-                        ? `${formatTLKisa(p.price_lower)} – ${formatTLKisa(p.price_upper)}`
-                        : formatTLKisa(p.predicted_price)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
 
           <form action={tasinmazSil.bind(null, t.id)}>
             <button className="text-sm text-rose-700 hover:underline">Bu taşınmazı sil</button>

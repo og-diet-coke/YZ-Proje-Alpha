@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { girisYap, type FormDurumu } from "../auth-actions";
 import { Alan, Bildirim } from "@/components/Alan";
+import { SifreGirdisi } from "@/components/SifreGirdisi";
 
 export function GirisFormu({ sonra }: { sonra: string }) {
   const [durum, eylem, bekliyor] = useActionState<FormDurumu, FormData>(girisYap, {});
@@ -18,8 +19,7 @@ export function GirisFormu({ sonra }: { sonra: string }) {
       </Alan>
       <Alan ad="password" etiket="Şifre" hata={h.password}>
         <Link href="/sifremi-unuttum" className="float-right -mt-6 text-xs text-marka-700 hover:underline">Şifremi unuttum</Link>
-        <input id="password" name="password" type="password" autoComplete="current-password" required className="girdi"
-          aria-invalid={!!h.password} />
+        <SifreGirdisi id="password" name="password" autoComplete="current-password" hata={!!h.password} />
       </Alan>
       <button className="dugme w-full" disabled={bekliyor}>{bekliyor ? "Giriş yapılıyor…" : "Giriş yap"}</button>
       <p className="text-center text-sm text-stone-600">

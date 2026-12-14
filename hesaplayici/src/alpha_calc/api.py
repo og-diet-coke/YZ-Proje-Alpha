@@ -115,7 +115,8 @@ def get_active_model(user: dict = Depends(current_user), m: ActiveModel = Depend
 def predict(body: PredictIn, user: dict = Depends(current_user), m: ActiveModel = Depends(active_model)) -> dict:
     if body.property_id is None:
         inp = body.model_dump(include=set(FEATURES))
-        return {**_run(m, inp, body.target_kind), "saved": False, "prediction_id": None, "property_id": None}
+        return {**_run(m, inp, body.target_kind), "saved": False, "reused": False, "prediction_id": None,
+                "property_id": None}
 
     if _state["connect"] is None or m.model_version_id is None:
         raise _err(503, "db_not_configured", "Kayıtlı taşınmazla tahmin için veri tabanı bağlantısı gerekli.")
@@ -128,8 +129,12 @@ def predict(body: PredictIn, user: dict = Depends(current_user), m: ActiveModel 
             if prop is None:  # yok ya da başkasının → aynı yanıt (varlık sızdırılmaz)
                 raise _err(404, "property_not_found", "Taşınmaz bulunamadı.")
             result = _run(m, {k: prop[k] for k in FEATURES}, body.target_kind)
-            pred_id = db.write_prediction(conn, result, m.model_version_id, channel="api",
-                                          requested_by=user["sub"], property_id=pid)
+            # Bilgiler ve model son tahminden beri değişmediyse sonuç birebir aynıdır → kopya kayıt açma.
+            pred_id = db.find_reusable_prediction(conn, pid, user["sub"], m.model_version_id, result["input_snapshot"])
+            reused = pred_id is not None
+            if not reused:
+                pred_id = db.write_prediction(conn, result, m.model_version_id, channel="api",
+                                              requested_by=user["sub"], property_id=pid)
     except HTTPException:
         raise
     except Exception as e:
@@ -140,7 +145,7 @@ def predict(body: PredictIn, user: dict = Depends(current_user), m: ActiveModel 
                 raise _err(503, "db_unavailable", "Veri tabanına şu an ulaşılamıyor.")
             raise _err(500, "db_rejected", "Tahmin kaydedilemedi.")
         raise
-    return {**result, "saved": True, "prediction_id": str(pred_id), "property_id": pid}
+    return {**result, "saved": True, "reused": reused, "prediction_id": str(pred_id), "property_id": pid}
 
 
 def _run(m: ActiveModel, inp: dict, target_kind: str) -> dict:

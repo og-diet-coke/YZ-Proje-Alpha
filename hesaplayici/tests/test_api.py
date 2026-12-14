@@ -125,7 +125,7 @@ def test_no_model_is_503_with_code(client, monkeypatch, tmp_path):
 # --- property_id ile tahmin + kayıt ------------------------------------------------------------
 @pytest.fixture()
 def with_db(client, monkeypatch, bundle):
-    calls = {"read": [], "write": []}
+    calls = {"read": [], "write": [], "latest": None}
     props = {PROP: {"id": PROP, "owner": OWNER, **{k: BODY.get(k) for k in api.FEATURES}}}
 
     def fake_read(conn, pid, uid):
@@ -135,10 +135,20 @@ def with_db(client, monkeypatch, bundle):
 
     def fake_write(conn, result, mv_id, channel="api", requested_by=None, property_id=None, listing_id=None):
         calls["write"].append({"mv": mv_id, "by": requested_by, "pid": property_id, "price": result["price"]})
-        return "99999999-9999-9999-9999-999999999999"
+        new_id = f"99999999-9999-9999-9999-{len(calls['write']):012d}"
+        calls["latest"] = {"id": new_id, "mv": mv_id, "pid": property_id, "by": requested_by,
+                           "snap": result["input_snapshot"]}
+        return new_id
+
+    def fake_reuse(conn, pid, uid, mv_id, snap):  # db.find_reusable_prediction'ın anlamı
+        last = calls["latest"]
+        if last and last["pid"] == pid and last["by"] == uid and last["mv"] == mv_id and last["snap"] == snap:
+            return last["id"]
+        return None
 
     monkeypatch.setattr(db, "read_property_for_user", fake_read)
     monkeypatch.setattr(db, "write_prediction", fake_write)
+    monkeypatch.setattr(db, "find_reusable_prediction", fake_reuse)
     monkeypatch.setitem(api._state, "connect", lambda: contextlib.nullcontext(object()))
     monkeypatch.setitem(api._state, "models", StubModels(ActiveModel(Predictor(bundle), "mv-1", "test")))
     return calls
@@ -148,8 +158,20 @@ def test_owner_gets_prediction_saved(client, with_db):
     r = client.post("/v1/predict", json={"property_id": PROP}, headers=auth(token()))
     assert r.status_code == 200, r.text
     j = r.json()
-    assert j["saved"] is True and j["prediction_id"] and j["property_id"] == PROP
+    assert j["saved"] is True and j["reused"] is False and j["prediction_id"] and j["property_id"] == PROP
     assert with_db["write"] == [{"mv": "mv-1", "by": OWNER, "pid": PROP, "price": j["price"]}]
+
+
+def test_unchanged_property_and_model_reuses_last_prediction(client, with_db, monkeypatch, bundle):
+    """Kullanıcı geri bildirimi 2026-12-14: aynı bilgilerle yeniden istemek kopya kayıt üretmemeli."""
+    r1 = client.post("/v1/predict", json={"property_id": PROP}, headers=auth(token())).json()
+    r2 = client.post("/v1/predict", json={"property_id": PROP}, headers=auth(token())).json()
+    assert r2["reused"] is True and r2["prediction_id"] == r1["prediction_id"] and r2["price"] == r1["price"]
+    assert len(with_db["write"]) == 1
+    # Model değişince yeni kayıt açılır.
+    monkeypatch.setitem(api._state, "models", StubModels(ActiveModel(Predictor(bundle), "mv-2", "test")))
+    r3 = client.post("/v1/predict", json={"property_id": PROP}, headers=auth(token())).json()
+    assert r3["reused"] is False and r3["prediction_id"] != r1["prediction_id"] and len(with_db["write"]) == 2
 
 
 def test_body_values_ignored_when_property_id_given(client, with_db):

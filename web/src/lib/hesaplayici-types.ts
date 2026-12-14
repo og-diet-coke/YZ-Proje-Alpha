@@ -24,6 +24,8 @@ export type Tahmin = {
   imputed_fields: string[];
   warnings: string[];
   saved: boolean;
+  /** Bilgiler ve model son öneriden beri değişmediği için yeni kayıt açılmadı; prediction_id son öneridir. */
+  reused?: boolean;
   prediction_id: string | null;
   property_id: string | null;
 };

@@ -145,6 +145,25 @@ def activate_model(conn, model_version_id):
 
 
 # --- Tahmin kaydı (append-only; yalnızca service_role) ------------------------------------------
+LATEST_PREDICTION_SQL = """select id, model_version_id::text, input_snapshot = %s::jsonb
+  from public.predictions
+ where property_id = %s and requested_by = %s
+ order by created_at desc
+ limit 1"""
+
+
+def find_reusable_prediction(conn, property_id: str, user_id: str, model_version_id, input_snapshot: dict):
+    """Kullanıcının bu taşınmaz için SON tahmini aynı model sürümü ve aynı girdiyle yapılmışsa onun kimliği.
+    Aynı model + aynı girdi = aynı sonuç (model belirlenimci) → yeniden kaydetmek yalnızca kopya üretir."""
+    with conn.cursor() as cur:
+        cur.execute(LATEST_PREDICTION_SQL, (_jsonb(input_snapshot), property_id, user_id))
+        row = cur.fetchone()
+    if row is None:
+        return None
+    pred_id, mv_id, same_input = row
+    return str(pred_id) if (str(mv_id) == str(model_version_id) and same_input) else None
+
+
 def write_prediction(conn, result: dict, model_version_id, channel: str = "api",
                      requested_by=None, property_id=None, listing_id=None):
     """predictions + prediction_contributions tek işlemde. contribution = log uzayı etkisi,

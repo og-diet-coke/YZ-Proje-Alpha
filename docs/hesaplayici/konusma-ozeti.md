@@ -197,3 +197,10 @@ Ayrıntılı adımlar konuşmada verildi; özet:
   3. `api.py`: veri tabanı hataları türü ve taşınmaz kimliğiyle günlüğe yazılır; bağlantı hataları `503 db_unavailable`, kural ihlalleri `500 db_rejected`.
 - **Sonuç:** aynı girdi → 4.821.144 TL [3,01–7,71 Mn], `unseen_district`. Karşıyaka örneği 7.980.405 → 7.984.439 (eski dosya onarımla), yeniden eğitimde 7.982.457; test ölçütleri değişmedi (MdAPE %22,6, kapsama %80,9). Testler 56/56 (3 yeni).
 - **Not:** İzmir dışı iller için model İzmir ortalamasına dayanır (`unseen_district` + "düşük güven" etiketi). Gerçek kullanıcı verisi gelene kadar böyle.
+
+### 10.13 2026-12-14 — Aynı girdiyle yeniden tahmin yeni kayıt açmaz (web isteği)
+
+- **İstek (kullanıcı geri bildirimi, web üzerinden):** aynı taşınmaz için "yeniden öner"e basıldığında geçmiş aynı sonuçlarla dolmasın.
+- **Davranış:** `POST /v1/predict {property_id}` hesapladıktan sonra bu kullanıcının bu taşınmaz için **en son** tahminine bakar (`db.find_reusable_prediction`). Model sürümü **ve** `input_snapshot` (jsonb eşitliği) aynıysa yeni satır yazılmaz; yanıt aynı hesap + `"reused": true` + o kaydın `prediction_id`'si. Biri farklıysa (taşınmaz düzenlendi ya da yeni model) her zamanki gibi yazılır, `"reused": false`. `property_id`'siz uç da `"reused": false` döndürür.
+- **Neden Hesaplayıcı'da:** model kimliğini ve modele giren anlık görüntüyü yalnızca bu servis biliyor; web bunu güvenilir biçimde karşılaştıramaz.
+- **Denendi:** jsonb sayı eşitliği (`{"a":100.0}` = `{"a":100}` → doğru) ve sorgu sözdizimi uzak DB'de salt-okunur; birim testleri (aynı model → yeniden kullanım, yeni model → yeni satır; sorgunun kullanıcı ve taşınmazla sınırlı olduğu). Testler 58/58. **Denenmedi:** gerçek DB'ye yazma yolu (kullanıcının makinesinde).

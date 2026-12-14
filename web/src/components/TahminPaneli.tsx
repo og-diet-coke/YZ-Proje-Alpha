@@ -4,57 +4,84 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { tahminIste } from "@/app/tasinmaz/[id]/actions";
-import type { TahminSonucu } from "@/lib/hesaplayici-types";
+import type { Tahmin, TahminSonucu } from "@/lib/hesaplayici-types";
 import { TahminGorunumu, type GorunenAdlar } from "./TahminGorunumu";
 import { Bildirim } from "./Alan";
 
-/** Tahmin iste → sonucu göster. Render ücretsiz katmanda servis uyuyorsa ilk istek ~1 dk sürebilir; kullanıcıya söylenir. */
-export function TahminPaneli({
-  propertyId, otomatik, adlar,
-}: { propertyId: string; otomatik: boolean; adlar: GorunenAdlar }) {
-  const [sonuc, setSonuc] = useState<TahminSonucu | null>(null);
+/** Fiyat önerisi paneli.
+ *  - Sayfa açılınca seçili (varsayılan: en son) kayıtlı öneri ayrıntılarıyla gösterilir (sunucudan gelir).
+ *  - "Yeniden öner": Hesaplayıcı'ya sorulur; sonuç kaydedilince adres ?tahmin=<kimlik> olur ve sunucu onu gösterir.
+ *    Bilgiler ve model değişmediyse Hesaplayıcı yeni kayıt açmaz (reused) → "değişiklik yok" notu.
+ *  - Render ücretsiz katmanda servis uyuyorsa ilk istek ~1 dk sürebilir; kullanıcıya söylenir. */
+export function TahminPaneli(p: {
+  propertyId: string;
+  otomatik: boolean;
+  adlar: GorunenAdlar;
+  kayitli: Tahmin | null;
+  kayitliTarih: string | null; // sunucuda biçimlenmiş (saat dilimi/ICU farkı olmasın)
+  sonOneriMi: boolean;
+  ayni: boolean;
+}) {
+  const [hata, setHata] = useState<TahminSonucu | null>(null);
+  const [kaydedilmemis, setKaydedilmemis] = useState<Tahmin | null>(null);
   const [bekliyor, baslat] = useTransition();
   const [uzun, setUzun] = useState(false);
   const router = useRouter();
   const otomatikDenendi = useRef(false);
-  const uyanmaDenemesi = useRef(0);
 
   function iste() {
     setUzun(false);
+    setHata(null);
     const zamanlayici = setTimeout(() => setUzun(true), 6000);
     baslat(async () => {
-      const r = await tahminIste(propertyId);
-      clearTimeout(zamanlayici);
-      // Servis uyanıyorsa bir kez kendiliğinden tekrar dene.
-      if (r.durum === "uyaniyor" && uyanmaDenemesi.current < 1) {
-        uyanmaDenemesi.current += 1;
+      let r = await tahminIste(p.propertyId);
+      if (r.durum === "uyaniyor") {
         setUzun(true);
-        const r2 = await tahminIste(propertyId);
-        setSonuc(r2);
-      } else {
-        setSonuc(r);
+        r = await tahminIste(p.propertyId); // servis uyanıyorsa bir kez kendiliğinden yeniden dene
       }
-      // Geçmiş listesini güncelle; "?yeni=1" adresten kalkar → sayfa yenilenince tahmin tekrar istenmez,
-      // "hesaplanıyor" bildirimi de kaybolur.
-      router.replace(`/tasinmaz/${propertyId}`, { scroll: false });
+      clearTimeout(zamanlayici);
+      if (r.durum === "tamam" && r.tahmin.prediction_id) {
+        setKaydedilmemis(null);
+        // Sunucu kayıtlı öneriyi gösterir; "?yeni=1" de adresten kalkar (yenileyince tekrar istenmez).
+        const q = new URLSearchParams({ tahmin: r.tahmin.prediction_id });
+        q.set(r.tahmin.reused ? "ayni" : "kaydedildi", "1");
+        router.replace(`/tasinmaz/${p.propertyId}?${q}`, { scroll: false });
+      } else if (r.durum === "tamam") {
+        setKaydedilmemis(r.tahmin); // kaydedilmeden döndüyse (beklenmez) yine de göster
+      } else {
+        setHata(r);
+        if (p.otomatik) router.replace(`/tasinmaz/${p.propertyId}`, { scroll: false }); // ?yeni=1 kalksın
+      }
     });
   }
 
   useEffect(() => {
     fetch("/api/isit").catch(() => {}); // servisi önceden uyandır
-    if (otomatik && !otomatikDenendi.current) {
+    if (p.otomatik && !otomatikDenendi.current) {
       otomatikDenendi.current = true;
       iste();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const gosterilen = kaydedilmemis ?? p.kayitli;
+
   return (
     <section className="kart space-y-4" aria-live="polite">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Fiyat önerisi</h2>
-        <button className="dugme" onClick={iste} disabled={bekliyor}>
-          {bekliyor ? "Hesaplanıyor…" : sonuc?.durum === "tamam" ? "Yeniden hesapla" : "Fiyat önerisi al"}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Fiyat önerisi</h2>
+          {p.kayitliTarih && !kaydedilmemis && (
+            <p className="text-xs text-stone-500">{p.kayitliTarih} tarihli öneri</p>
+          )}
+        </div>
+        <button
+          className={p.kayitli ? "dugme-ikincil" : "dugme"}
+          onClick={iste}
+          disabled={bekliyor}
+          title={p.kayitli ? "Girdiğiniz bilgilerle güncel model üzerinden yeniden hesaplar" : undefined}
+        >
+          {bekliyor ? "Hesaplanıyor…" : p.kayitli ? "Aynı bilgilerle yeniden öner" : "Fiyat önerisi al"}
         </button>
       </div>
 
@@ -71,9 +98,30 @@ export function TahminPaneli({
         </div>
       )}
 
-      {!bekliyor && sonuc && <SonucDurumu sonuc={sonuc} adlar={adlar} />}
-      {!bekliyor && !sonuc && (
-        <p className="text-sm text-stone-600">Girdiğiniz bilgilere göre bir satış fiyat aralığı hesaplamak için düğmeye basın.</p>
+      {!bekliyor && hata && <SonucDurumu sonuc={hata} adlar={p.adlar} />}
+
+      {!bekliyor && p.ayni && !hata && (
+        <Bildirim tur="bilgi">
+          Bilgileriniz ve fiyat modeli son öneriden bu yana değişmedi; öneri aynı kaldı. Yeni bir kayıt oluşturulmadı.
+          Model güncellendiğinde yeniden öneri alabilirsiniz.
+        </Bildirim>
+      )}
+
+      {!p.sonOneriMi && p.kayitliTarih && !kaydedilmemis && (
+        <Bildirim tur="uyari">
+          Önceki bir öneriyi görüntülüyorsunuz.{" "}
+          <Link href={`/tasinmaz/${p.propertyId}`} className="font-medium underline">Son öneriye dön</Link>
+        </Bildirim>
+      )}
+
+      {gosterilen ? (
+        <div className={bekliyor ? "opacity-50" : undefined}>
+          <TahminGorunumu t={gosterilen} adlar={p.adlar} />
+        </div>
+      ) : (
+        !bekliyor && !hata && (
+          <p className="text-sm text-stone-600">Girdiğiniz bilgilere göre bir satış fiyat aralığı hesaplamak için düğmeye basın.</p>
+        )
       )}
     </section>
   );
@@ -86,7 +134,7 @@ function SonucDurumu({ sonuc, adlar }: { sonuc: TahminSonucu; adlar: GorunenAdla
     case "veri_toplaniyor":
       return <Bildirim tur="bilgi">Hesaplayıcı için henüz yayımlanmış bir model yok; veriler toplanıyor. Lütfen daha sonra tekrar deneyin.</Bildirim>;
     case "uyaniyor":
-      return <Bildirim tur="uyari">Hesaplayıcı şu an uyanıyor. Birkaç saniye sonra “Fiyat önerisi al” düğmesine tekrar basın.</Bildirim>;
+      return <Bildirim tur="uyari">Hesaplayıcı şu an uyanıyor. Birkaç saniye sonra düğmeye tekrar basın.</Bildirim>;
     case "oturum":
       return (
         <Bildirim tur="hata">
