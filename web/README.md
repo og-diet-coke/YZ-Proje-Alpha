@@ -67,4 +67,5 @@ Tarayıcı ──(çerezli oturum)──▶ Next.js sunucusu ──(kullanıcın
 - Aydınlatma metni ders projesi için hazırlandı; ticari kullanımda hukuki inceleme gerekir.
 - E-posta şablonlarının Türkçe hâlleri: `docs/web/eposta-sablonlari/` (Supabase paneline yapıştırılır).
 - Taşınmaz bilgileri kayıttan sonra düzenlenemiyor (yalnızca ad); bilgiler ve model değişmediyse yeniden öneri yeni kayıt açmaz.
+- Yayın adımları: [`docs/yayin-rehberi.md`](../docs/yayin-rehberi.md).
 - Uçtan uca deneme kullanıcının makinesinde gerçek Supabase'e karşı yapılıyor; geliştirme ortamından yapılamaz. Bkz. `docs/web/konusma-ozeti.md` bölüm 5.
