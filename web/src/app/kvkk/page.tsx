@@ -12,7 +12,7 @@ export default function Kvkk() {
     <article className="mx-auto max-w-3xl space-y-6 text-sm leading-6 text-stone-700">
       <header className="space-y-1">
         <h1 className="text-2xl font-bold text-stone-900">Kişisel Verilerin İşlenmesine İlişkin Aydınlatma Metni</h1>
-        <p className="text-stone-500">Sürüm: {KVKK_SURUM} · Alpha Emlak (ders projesi, alpha sürüm)</p>
+        <p className="text-stone-500">Sürüm: {KVKK_SURUM} · Alpha Emlak</p>
       </header>
 
       <Bolum baslik="1. Veri sorumlusu">
@@ -73,7 +73,7 @@ export default function Kvkk() {
       </Bolum>
 
       <p className="rounded-md bg-stone-100 p-3 text-xs text-stone-500">
-        Bu metin bir ders projesinin alpha sürümü için hazırlanmıştır. Fiyat önerileri tahmindir ve ekspertiz raporu yerine geçmez.
+        Fiyat önerileri tahmindir ve ekspertiz raporu yerine geçmez.
       </p>
     </article>
   );

@@ -108,6 +108,7 @@ Ekran görüntüsünden çıkan düzeltmeler:
 
 ### 5.3 2026-12-14 — Kullanıcı testi: şifre yenileme e-postası geldi (Gmail SMTP); geri bildirim
 
+- Kullanıcı isteği: sitede görünen "Alpha sürüm — ders projesi" ifadeleri (alt bilgi, KVKK sayfası, ana sayfa) kaldırıldı; tahmin uyarısı korundu.
 - Supabase, Gmail SMTP için "kişisel e-posta sağlayıcısı, teslim edilebilirlik etkilenebilir" uyarısı verdi → alpha hacminde kabul; sorun olursa Brevo (ücretsiz, günde 300), ileride alan adı + Resend.
 - Konu satırına şablondaki açıklama ("Konu (Subject): …") kopyalanmıştı → açıklama şablondan çıkarıldı, ayrı `eposta-sablonlari/README.md` tablosu. "ders projesi (alpha sürüm)" e-postalardan kaldırıldı (kullanıcı isteği); başlığa yazı tipi eklendi (istemci eş aralıklı gösteriyordu).
 - **Kullanıcı isteği (güvenlik):** şifre yenilendikten sonra otomatik giriş olmasın → yeni şifre kaydedilince `signOut({ scope: "global" })` (tüm cihazlar) + `/giris?sifre=yenilendi`. Ek olarak bağlantıyla açılan oturum `alpha_sifre_yenileme` (httpOnly, 1 saat) çereziyle işaretlenir; `proxy.ts` bu çerez varken yalnızca `/sifre-yenile`, `/auth/*`, `/kvkk` yollarına izin verir; "Vazgeç" oturumu kapatır. Supabase'in bağlantı tıklanınca oturum açması kaldırılamaz (yeni şifreyi kaydetmek için gerekli); bu yüzden kısıt web tarafında.

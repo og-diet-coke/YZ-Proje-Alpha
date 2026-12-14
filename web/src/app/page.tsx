@@ -43,7 +43,7 @@ export default async function AnaSayfa() {
         ))}
       </section>
       <p className="text-xs text-stone-500">
-        Şimdilik yalnızca satılık konutlar için öneri veriliyor; kiralık yakında. Alpha sürümde model 2024 İzmir ilan verisiyle eğitilmiştir.
+        Şimdilik yalnızca satılık konutlar için öneri veriliyor; kiralık yakında. Fiyat önerileri şu an 2024 İzmir ilan verisiyle eğitilmiş bir modele dayanır.
       </p>
     </div>
   );
