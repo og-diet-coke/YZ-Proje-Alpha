@@ -12,6 +12,13 @@ LABELS_TR = {"gross_area": "Brüt alan", "net_gross_ratio": "Net/brüt oranı", 
              "floor": "Kat", "location": "Konum", "property_type": "Taşınmaz türü"}
 
 
+class ModelOutputError(RuntimeError):
+    """Model sonlu/anlamlı bir fiyat üretemedi — kayda yazılmaz, 503 model_output_invalid döner."""
+
+
+MAX_ABS_LOG_EFFECT = float(np.log(1000))  # tek özellik fiyatı 1000 kattan fazla değiştiremez
+
+
 class ValidationError(ValueError):
     def __init__(self, errors: list[str]):
         super().__init__("; ".join(errors)); self.errors = errors
@@ -73,6 +80,12 @@ class Predictor:
             if int(dist) not in m.dist: warns.append("unseen_district")
             elif not pd.isna(nb) and int(nb) not in m.nb: warns.append("unseen_neighborhood")
 
+        # Güvenlik ağı: sayısal bozulma (NaN/sonsuz/0 TL ya da akıl dışı katkı) kayda ve ekrana gitmesin.
+        effects = list(groups.values())
+        if not (np.isfinite(log_pred) and np.isfinite(base_log) and all(np.isfinite(effects))
+                and all(abs(v) <= MAX_ABS_LOG_EFFECT for v in effects)
+                and 1e3 <= float(np.exp(log_pred)) < 1e10):
+            raise ModelOutputError(f"geçersiz model çıktısı: log_pred={log_pred!r}")
         price, base_price = float(np.exp(log_pred)), float(np.exp(base_log))
         S = sum(groups.values())
         scale = float(np.expm1(S) / S) if abs(S) > 1e-9 else 1.0  # orantılı TL dağıtımı: Σ = tahmin − baz

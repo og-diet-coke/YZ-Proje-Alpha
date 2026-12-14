@@ -102,6 +102,14 @@ function SonucDurumu({ sonuc, adlar }: { sonuc: TahminSonucu; adlar: GorunenAdla
         </Bildirim>
       );
     case "hizmet_yok":
+      if (sonuc.kod === "model_output_invalid")
+        return (
+          <Bildirim tur="hata">
+            Bu taşınmaz için şu an geçerli bir fiyat hesaplanamadı. Girdiğiniz değerleri kontrol edin; sorun sürerse bize bildirin.
+          </Bildirim>
+        );
+      if (sonuc.kod === "db_rejected")
+        return <Bildirim tur="hata">Fiyat hesaplandı ama kaydedilemedi. Lütfen biraz sonra tekrar deneyin.</Bildirim>;
       return (
         <Bildirim tur="hata">
           Hesaplayıcıya şu an ulaşılamıyor. Lütfen biraz sonra tekrar deneyin.

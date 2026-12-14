@@ -11,7 +11,9 @@ export type { GorunenAdlar } from "@/lib/katki-metni";
 
 export function TahminGorunumu({ t, adlar = {} }: { t: Tahmin; adlar?: GorunenAdlar }) {
   const dusuk = dusukGuven(t);
-  const enBuyuk = Math.max(1, ...t.contributions.map((c) => Math.abs(c.pct_effect)));
+  // Etkisi tam 0 olan satırlar (ör. modelin henüz öğrenemediği net/brüt oranı) gösterilmez.
+  const katkilar = t.contributions.filter((c) => c.pct_effect !== 0 || c.try_effect !== 0);
+  const enBuyuk = Math.max(1, ...katkilar.map((c) => Math.abs(c.pct_effect)));
   return (
     <div className="space-y-5">
       <div className="rounded-lg bg-marka-50 p-5">
@@ -36,7 +38,7 @@ export function TahminGorunumu({ t, adlar = {} }: { t: Tahmin; adlar?: GorunenAd
         </div>
       )}
 
-      {t.contributions.length > 0 && (
+      {katkilar.length > 0 && (
         <div>
           <h3 className="font-semibold">Fiyatı ne etkiledi?</h3>
           <p className="mb-3 text-sm text-stone-500">
@@ -44,7 +46,7 @@ export function TahminGorunumu({ t, adlar = {} }: { t: Tahmin; adlar?: GorunenAd
             yukarı ya da aşağı çeken etkiyi gösterir.
           </p>
           <ul className="space-y-2">
-            {t.contributions.map((c) => (
+            {katkilar.map((c) => (
               <KatkiSatiri key={c.feature} c={c} enBuyuk={enBuyuk} deger={gorunenDeger(c, t.warnings, adlar)} />
             ))}
           </ul>

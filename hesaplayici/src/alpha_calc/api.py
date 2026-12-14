@@ -9,6 +9,7 @@ Ortam değişkenleri için: ../.env.example
 * Değerler gövdede ("ya olursa"): tahmin yapılır, KAYDEDİLMEZ (`saved: false`).
 """
 from __future__ import annotations
+import logging
 import os
 import uuid
 from typing import Literal
@@ -21,7 +22,9 @@ from . import __version__, db
 from .envfile import load_dotenv
 from .auth import AuthConfig, AuthError, AuthNotConfigured, bearer, verify_token
 from .model_store import ActiveModel, ModelCache, NoModel
-from .service import ValidationError
+from .service import ModelOutputError, ValidationError
+
+log = logging.getLogger("alpha_calc")
 from .storage import StorageError
 
 # Barındırma ortamı kendini bildirir: Render → RENDER=true, Cloud Run → K_SERVICE.
@@ -131,7 +134,11 @@ def predict(body: PredictIn, user: dict = Depends(current_user), m: ActiveModel 
         raise
     except Exception as e:
         if type(e).__module__.startswith("psycopg"):
-            raise _err(503, "db_unavailable", "Veri tabanına şu an ulaşılamıyor.")
+            # Nedeni günlüğe yaz (kişisel veri yok: yalnızca hata türü ve taşınmaz kimliği).
+            log.error("predict: veri tabanı hatası %s (property_id=%s): %s", type(e).__name__, pid, e)
+            if type(e).__name__ in ("OperationalError", "InterfaceError", "ConnectionTimeout", "PoolTimeout"):
+                raise _err(503, "db_unavailable", "Veri tabanına şu an ulaşılamıyor.")
+            raise _err(500, "db_rejected", "Tahmin kaydedilemedi.")
         raise
     return {**result, "saved": True, "prediction_id": str(pred_id), "property_id": pid}
 
@@ -141,3 +148,6 @@ def _run(m: ActiveModel, inp: dict, target_kind: str) -> dict:
         return m.predictor.predict(inp, target_kind)
     except ValidationError as e:
         raise HTTPException(422, detail={"code": "invalid_input", "errors": e.errors})
+    except ModelOutputError as e:
+        log.error("predict: %s (girdi alanları: %s)", e, sorted(k for k, v in inp.items() if v is not None))
+        raise _err(503, "model_output_invalid", "Model bu girdi için geçerli bir fiyat üretemedi.")

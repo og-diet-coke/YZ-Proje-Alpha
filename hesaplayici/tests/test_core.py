@@ -133,3 +133,55 @@ if __name__ == "__main__":
     for name, fn in tests:
         fn(); print("OK ", name)
     print(f"{len(tests)} test geçti")
+
+
+def test_sabit_ozellik_katsayiyi_patlatmaz():
+    """2026-12-13 hatası: eğitimde net alan hiç yoksa net/brüt oranı sabit (0,85) olur; std ~1e-16'ya bölünür,
+    kullanıcı net alan girince tahmin 0 TL çıkar ve DB kısıtına takılır. Artık oran etkisiz ve fiyat makul."""
+    import math
+    from alpha_calc.service import Predictor
+    from alpha_calc.synthetic import make_synthetic
+    from alpha_calc.training import Bundle, train
+    df = make_synthetic(n=1500)
+    df["net_area_m2"] = float("nan")  # İzmir verisindeki gibi: net alan yok
+    b = train(df)
+    assert "net_gross_ratio" in b.ridge.design.degenerate
+    p = Predictor(Bundle.from_json(b.to_json()))  # dosyadan yükleme yolu da
+    base = dict(district_id=3, property_type_code="apartment", gross_area_m2=100, building_age=30, floor=2)
+    r0 = p.predict(base)
+    for net in (60, 93, 100):
+        r = p.predict({**base, "net_area_m2": net})
+        assert math.isfinite(r["price"]) and r["price"] > 0
+        assert r["price"] == r0["price"]  # oranın bilgisi yok → etkisi yok
+        assert all(abs(c["pct_effect"]) < 1000 for c in r["contributions"])
+
+
+def test_eski_model_dosyasi_yuklenirken_onarilir():
+    """≤0.1.1 dosyalarında 'degenerate' alanı yok ve num_std ~1e-16: yüklerken tespit edilip etkisizleştirilir;
+    eğitim noktasındaki tahmin değişmez."""
+    import json
+    import numpy as np
+    from alpha_calc.models import RidgeLogModel
+    from alpha_calc.service import Predictor
+    from alpha_calc.synthetic import make_synthetic
+    from alpha_calc.training import Bundle, train
+    df = make_synthetic(n=1500); df["net_area_m2"] = float("nan")
+    d = json.loads(train(df).to_json())
+    i = d["ridge"]["design"]
+    i.pop("degenerate"); i["num_std"]["net_gross_ratio"] = 1.1e-16  # eski biçim
+    old = RidgeLogModel.from_dict(d["ridge"])
+    assert old.design.degenerate == ["net_gross_ratio"] and old.coef[old.design.names.index("net_gross_ratio")] == 0
+    r = Predictor(Bundle.from_json(json.dumps(d))).predict(
+        dict(district_id=3, property_type_code="apartment", gross_area_m2=100, net_area_m2=93, building_age=30))
+    assert np.isfinite(r["price"]) and r["price"] > 1000
+
+
+def test_gecersiz_model_ciktisi_kayda_gitmez():
+    import pytest
+    from alpha_calc.service import ModelOutputError, Predictor
+    from alpha_calc.synthetic import make_synthetic
+    from alpha_calc.training import train
+    b = train(make_synthetic(n=1500))
+    b.ridge.coef[b.ridge.design.names.index("building_age")] = 1e6  # bozuk model taklidi
+    with pytest.raises(ModelOutputError):
+        Predictor(b).predict(dict(district_id=3, property_type_code="apartment", gross_area_m2=100, building_age=30))

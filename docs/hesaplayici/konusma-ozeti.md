@@ -186,3 +186,14 @@ Ayrıntılı adımlar konuşmada verildi; özet:
 - `train_izmir.py` kullanıcının makinesinde (ilçe kimlikleri DB'den) **geliştirme ortamıyla birebir aynı** metrikleri verdi (test MdAPE %22,6, aralık kapsaması %81,4; Karşıyaka örneği 7.980.405 TL) → DB kimlikleri ile anlık görüntü dosyası tutarlı.
 - `publish_model.py --version 0.1.1 --from-file …` → `UnicodeEncodeError: 'latin-1' … '…'`: `ALPHA_SUPABASE_SERVICE_KEY` değeri `…` ile başlıyordu (talimattaki yer tutucu karaktere karışmış). İstek gönderilmeden çöktüğü için **Storage'a ve DB'ye hiçbir şey yazılmadı**.
 - Düzeltmeler: `storage.config_problems()` (URL/anahtar biçimi; mesajlar anahtarı içermez), `publish_model.py` hatayı Türkçe mesaj + çıkış kodu 4 ile bildirir, `check_env.py` anahtarı **salt-okunur** Storage isteğiyle (`GET /storage/v1/bucket/models`) ve `ALPHA_JWT_SECRET` biçimini denetler; `train_izmir.py`'deki Pandas4Warning giderildi. Testler 53/53.
+
+### 10.12 2026-12-14 — HATA: net alan girilince tahmin 0 TL → `db_unavailable` (kullanıcı testi)
+
+- **Belirti (kullanıcı):** yeni hesap, Bursa / Osmangazi, daire 100 m² brüt **93 m² net**, 30 yaş, 2/6 kat → web "Hesaplayıcıya ulaşılamıyor (db_unavailable)", uvicorn `503`.
+- **Kök neden (denendi, yeniden üretildi):** İzmir verisinde net alan hiç yok → eğitimde net/brüt oranı hep 0,85 (varsayılan) → sabit sütunun std'si kayan nokta hatasıyla ~1e-16 (tam 0 değil; `or 1.0` koruması tetiklenmedi) → oran 0,85'ten saptığında log etkisi ≈ −5·10¹³ → fiyat 0 → `predictions_price_chk` ihlali → psycopg `CheckViolation` → API her psycopg hatasını `db_unavailable` sayıyordu. Bursa/yeni hesapla ilgisi yok; önceki denemede net alan boş olduğu için görünmemişti.
+- **Düzeltme:**
+  1. `models.py`: eğitimde fiilen sabit sayısal özellik (`std ≤ 1e-9·max(1,|ortalama|)`) `degenerate` olarak işaretlenir, std=1, katsayı 0 (kesişim düzeltilerek → eğitim noktasındaki tahminler aynı). **Eski model dosyaları (yayındaki 0.1.1) yüklenirken aynı onarım yapılır** → yeniden yayın gerekmez.
+  2. `service.py`: güvenlik ağı — sonlu olmayan, 1.000 TL altı / 10 milyar TL üstü fiyat ya da tek özellikte 1000 kattan büyük etki → `ModelOutputError` → `503 model_output_invalid`, DB'ye yazılmaz.
+  3. `api.py`: veri tabanı hataları türü ve taşınmaz kimliğiyle günlüğe yazılır; bağlantı hataları `503 db_unavailable`, kural ihlalleri `500 db_rejected`.
+- **Sonuç:** aynı girdi → 4.821.144 TL [3,01–7,71 Mn], `unseen_district`. Karşıyaka örneği 7.980.405 → 7.984.439 (eski dosya onarımla), yeniden eğitimde 7.982.457; test ölçütleri değişmedi (MdAPE %22,6, kapsama %80,9). Testler 56/56 (3 yeni).
+- **Not:** İzmir dışı iller için model İzmir ortalamasına dayanır (`unseen_district` + "düşük güven" etiketi). Gerçek kullanıcı verisi gelene kadar böyle.

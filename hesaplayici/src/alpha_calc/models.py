@@ -20,10 +20,19 @@ GROUP_OF = {
 HIDDEN_GROUPS = {"market_time", "price_basis"}  # referans = güncel piyasa + istenen fiyat türü → katkı 0
 
 
+def _degenerate(std: float, mean: float) -> bool:
+    """Eğitimde fiilen sabit olan sayısal özellik. Sabit sütunun std'si kayan nokta hatası yüzünden tam 0 değil
+    ~1e-16 çıkabilir; ona bölmek katsayıyı patlatır (2026-12-13 hatası: İzmir verisinde net alan yok → oran hep
+    0,85; kullanıcı net alan girince tahmin 0 TL). Böyle özellik modelden etkisiz bırakılır."""
+    return not np.isfinite(std) or std <= 1e-9 * max(1.0, abs(mean))
+
+
 class Design:
     def fit(self, P: pd.DataFrame, cfg=CONFIG) -> "Design":
         self.num_mean = {k: float(P[k].mean()) for k in NUM}
-        self.num_std = {k: float(P[k].std(ddof=0)) or 1.0 for k in NUM}
+        raw = {k: float(P[k].std(ddof=0)) for k in NUM}
+        self.degenerate = sorted(k for k in NUM if _degenerate(raw[k], self.num_mean[k]))
+        self.num_std = {k: (1.0 if k in self.degenerate else raw[k]) for k in NUM}
         self.cats = {
             "district": sorted(int(x) for x in P["district"].dropna().unique()),
             "neighborhood": sorted(int(x) for x in P["neighborhood"].dropna().unique()),
@@ -52,12 +61,19 @@ class Design:
         return np.column_stack(cols)
 
     def to_dict(self):
-        return {"num_mean": self.num_mean, "num_std": self.num_std, "cats": self.cats}
+        return {"num_mean": self.num_mean, "num_std": self.num_std, "cats": self.cats, "degenerate": self.degenerate}
 
     @classmethod
     def from_dict(cls, d, cfg=CONFIG):
-        o = cls(); o.num_mean, o.num_std, o.cats = d["num_mean"], d["num_std"], d["cats"]
+        o = cls(); o.num_mean, o.cats = d["num_mean"], d["cats"]
+        # Eski model dosyaları (≤0.1.1) "degenerate" içermez: std'den yeniden tespit edilir.
+        o.degenerate = sorted(set(d.get("degenerate", [])) |
+                              {k for k in NUM if _degenerate(float(d["num_std"][k]), float(d["num_mean"][k]))})
+        o.num_std = {k: (1.0 if k in o.degenerate else float(d["num_std"][k])) for k in NUM}
         o._index(cfg); return o
+
+    def degenerate_columns(self) -> list[int]:
+        return [self.names.index(k) for k in self.degenerate]
 
 
 def _ridge_irls(X, y, pen, c=CONFIG.huber_c, n_iter=50):
@@ -88,6 +104,7 @@ class RidgeLogModel:
         X = self.design.transform(P)
         self.coef, self.intercept, self.x_mean, self.scale = _ridge_irls(
             X, np.asarray(y_log, float), np.array(self.design.pen), cfg.huber_c)
+        self._zero_degenerate()
         self.t_ref = float(P["market_time"].max())
         return self
 
@@ -122,7 +139,17 @@ class RidgeLogModel:
         o = cls(); o.design = Design.from_dict(d["design"], cfg)
         o.coef, o.x_mean = np.array(d["coef"]), np.array(d["x_mean"])
         o.intercept, o.scale, o.t_ref = d["intercept"], d["scale"], d["t_ref"]
+        o._zero_degenerate()
         return o
+
+    def _zero_degenerate(self) -> None:
+        """Sabit özelliğin katsayısı 0: eğitimde bilgi taşımadı, tahminde de etkisi olmamalı.
+        Eğitim satırlarında sütun sabit (= x_mean) olduğundan β·(z − x̄) zaten 0'dı; kesişimdeki −β·x̄ payı
+        geri eklenir → eğitim verisi üzerindeki tahminler birebir aynı kalır."""
+        for i in self.design.degenerate_columns():
+            self.intercept = float(self.intercept + self.coef[i] * self.x_mean[i])
+            self.coef[i] = 0.0
+            self.x_mean[i] = 0.0
 
 
 class BaselineStats:
