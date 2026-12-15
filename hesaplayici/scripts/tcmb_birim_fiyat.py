@@ -11,7 +11,8 @@ Kullanım (hesaplayici klasöründe):
 Elle hazırlanmış CSV de olur (EVDS web arayüzünden Excel indirip): sütunlar  ad;tl_m2;donem
   ör.  İzmir;52340;2026-10     "TR32 Aydın, Denizli, Muğla";38110;2026-10     Türkiye;40150;2026-10
 
-Not: EVDS adresleri resmî "EVDS Web Service Usage Guide"a göre yazıldı; seri kodları keşifle bulunur (denenmedi:
+Not: EVDS adresleri resmî "EVDS Web Service Usage Guide"a göre yazıldı (evds2 JSON vermezse evds3 de denenir;
+TCMB_EVDS_TABAN ile başka adres verilebilir); seri kodları keşifle bulunur (denenmedi:
 bu ortamdan tcmb.gov.tr'ye erişilemiyor). Kaynak gösterimi: "Kaynak: TCMB EVDS".
 """
 from __future__ import annotations
@@ -33,23 +34,57 @@ sys.path.insert(0, str(ROOT / "src"))
 from alpha_calc.bolge import IL_ADI, ad_coz  # noqa: E402
 from alpha_calc.envfile import load_dotenv  # noqa: E402
 
-TABAN = os.getenv("TCMB_EVDS_TABAN", "https://evds2.tcmb.gov.tr/service/evds/")
+# EVDS2 resmî kılavuzdaki adres; EVDS3 yeni arayüzün adresi (DOĞRULANMADI — evds2 JSON vermezse sırayla denenir).
+TABANLAR = [t for t in (os.getenv("TCMB_EVDS_TABAN"),
+                        "https://evds2.tcmb.gov.tr/service/evds/",
+                        "https://evds3.tcmb.gov.tr/igmevdsms-dis/") if t]
 CIKTI = ROOT / "data" / "tcmb_birim_fiyat.csv"
+_calisan: list[str] = []  # JSON döndüren ilk taban (sonraki isteklerde yalnızca o kullanılır)
+
+
+def _ozet(govde: bytes, anahtar: str) -> str:
+    t = govde.decode("utf-8", "replace").replace(anahtar, "[ANAHTAR]")
+    t = re.sub(r"<script.*?</script>|<style.*?</style>", " ", t, flags=re.S | re.I)
+    t = re.sub(r"<[^>]+>", " ", t)
+    return re.sub(r"\s+", " ", t).strip()[:300] or "(boş yanıt)"
+
+
+def _tek_istek(taban: str, yol: str, anahtar: str):
+    """(veri, None) ya da (None, tanı metni). Tanı metni anahtarı İÇERMEZ."""
+    req = urllib.request.Request(taban + yol, headers={"key": anahtar, "User-Agent": "alpha-calc",
+                                                       "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            govde, tur, son = r.read(), r.headers.get("Content-Type", "?"), r.geturl()
+            kod = r.status
+    except urllib.error.HTTPError as e:
+        ipucu = " (anahtar hatalı/eksik olabilir)" if e.code in (401, 403) else ""
+        return None, f"HTTP {e.code}{ipucu} — {_ozet(e.read() or b'', anahtar)}"
+    except urllib.error.URLError as e:
+        return None, f"bağlanılamadı: {e.reason}"
+    try:
+        return json.loads(govde.decode("utf-8-sig")), None
+    except ValueError:
+        u = urllib.parse.urlsplit(son)
+        return None, (f"JSON değil — HTTP {kod}, tür {tur}, son adres {u.scheme}://{u.netloc}{u.path[:80]}\n"
+                      f"          içerik: {_ozet(govde, anahtar)}")
 
 
 def _istek(yol: str):
-    anahtar = os.getenv("TCMB_EVDS_ANAHTARI")
+    anahtar = (os.getenv("TCMB_EVDS_ANAHTARI") or "").strip()
     if not anahtar:
         sys.exit("TCMB_EVDS_ANAHTARI tanımlı değil — hesaplayici/.env dosyasına ekle (bkz. dosya başı).")
-    req = urllib.request.Request(TABAN + yol, headers={"key": anahtar, "User-Agent": "alpha-calc"})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return json.loads(r.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        ipucu = " (anahtar hatalı/eksik olabilir)" if e.code in (401, 403) else ""
-        sys.exit(f"EVDS HTTP {e.code}{ipucu}: {yol.split('&')[0]}")
-    except urllib.error.URLError as e:
-        sys.exit(f"EVDS'e bağlanılamadı: {e.reason}")
+    hatalar = []
+    for taban in (_calisan or TABANLAR):
+        veri, hata = _tek_istek(taban, yol, anahtar)
+        if hata is None:
+            if not _calisan:
+                _calisan.append(taban)
+                print(f"[EVDS ] çalışan adres: {taban}")
+            return veri
+        hatalar.append(f"  {taban}\n          {hata}")
+    sys.exit("EVDS'ten JSON alınamadı (istek: " + yol.split("&")[0] + "):\n" + "\n".join(hatalar)
+             + "\nBu çıktıyı olduğu gibi paylaşabilirsin; anahtar yazılmıyor.")
 
 
 def _ad(s: dict, *anahtarlar) -> str:
