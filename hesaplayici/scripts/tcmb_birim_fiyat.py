@@ -1,6 +1,6 @@
 """TCMB EVDS'ten il/bölge konut birim fiyatlarını (TL/m²) indir → data/tcmb_birim_fiyat.csv
 
-Anahtar: evds2.tcmb.gov.tr → üye ol → giriş → sağ üstte adın → Profil → "API Anahtarı".
+Anahtar: evds3.tcmb.gov.tr → üye ol → giriş → profil → "API Anahtarı" (evds2'den alınan eski anahtar geçmeyebilir).
 hesaplayici/.env içine:  TCMB_EVDS_ANAHTARI=...   (depoya/sohbete YAZMA; bu betik ekrana yazmaz)
 
 Kullanım (hesaplayici klasöründe):
@@ -11,7 +11,7 @@ Kullanım (hesaplayici klasöründe):
 Elle hazırlanmış CSV de olur (EVDS web arayüzünden Excel indirip): sütunlar  ad;tl_m2;donem
   ör.  İzmir;52340;2026-10     "TR32 Aydın, Denizli, Muğla";38110;2026-10     Türkiye;40150;2026-10
 
-Not: EVDS adresleri resmî "EVDS Web Service Usage Guide"a göre yazıldı (evds2 JSON vermezse evds3 de denenir;
+Not: EVDS adresleri resmî "EVDS Web Service Usage Guide"a göre yazıldı (önce evds3, olmazsa evds2 denenir;
 TCMB_EVDS_TABAN ile başka adres verilebilir); seri kodları keşifle bulunur (denenmedi:
 bu ortamdan tcmb.gov.tr'ye erişilemiyor). Kaynak gösterimi: "Kaynak: TCMB EVDS".
 """
@@ -34,10 +34,11 @@ sys.path.insert(0, str(ROOT / "src"))
 from alpha_calc.bolge import IL_ADI, ad_coz  # noqa: E402
 from alpha_calc.envfile import load_dotenv  # noqa: E402
 
-# EVDS2 resmî kılavuzdaki adres; EVDS3 yeni arayüzün adresi (DOĞRULANMADI — evds2 JSON vermezse sırayla denenir).
+# EVDS 2026'da evds3'e taşındı (kullanıcı doğruladı, 2026-12-15). evds3 API yolu topluluk kaynağından
+# (DOĞRULANMADI); olmazsa eski evds2 adresi denenir. Başka adres: .env'de TCMB_EVDS_TABAN=...
 TABANLAR = [t for t in (os.getenv("TCMB_EVDS_TABAN"),
-                        "https://evds2.tcmb.gov.tr/service/evds/",
-                        "https://evds3.tcmb.gov.tr/igmevdsms-dis/") if t]
+                        "https://evds3.tcmb.gov.tr/igmevdsms-dis/",
+                        "https://evds2.tcmb.gov.tr/service/evds/") if t]
 CIKTI = ROOT / "data" / "tcmb_birim_fiyat.csv"
 _calisan: list[str] = []  # JSON döndüren ilk taban (sonraki isteklerde yalnızca o kullanılır)
 
