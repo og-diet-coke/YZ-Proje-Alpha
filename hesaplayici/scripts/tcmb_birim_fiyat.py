@@ -31,7 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from alpha_calc.bolge import IL_ADI, ad_coz  # noqa: E402
+from alpha_calc.bolge import IL_ADI, ad_coz, normal  # noqa: E402
 from alpha_calc.envfile import load_dotenv  # noqa: E402
 
 # EVDS 2026'da evds3'e taşındı (kullanıcı doğruladı, 2026-12-15). evds3 API yolu topluluk kaynağından
@@ -105,7 +105,13 @@ def bolge_bul(seri_adi: str):
         r = ad_coz(p)
         if r:
             return r
-    return None
+    # evds3 adları "İzmir Konut Birim Fiyatları" biçiminde → seri türünü anlatan sözcükleri at, kalanı çöz
+    kalan = " ".join(w for w in normal(seri_adi).split() if w not in _TUR_SOZCUKLERI)
+    return ad_coz(kalan) if kalan else None
+
+
+_TUR_SOZCUKLERI = {"konut", "konutlar", "konutlari", "birim", "fiyat", "fiyati", "fiyatlari", "tl", "m2", "m",
+                   "yeni", "olmayan", "ortalama", "ortalamasi", "degerleme", "degerlemesi", "yapilan"}
 
 
 def _goster(r) -> str:

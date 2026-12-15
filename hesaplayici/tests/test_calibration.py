@@ -126,3 +126,10 @@ def test_model_dosyasi_kalibrasyonla_ve_kalibrasyonsuz_gidip_gelir():
     assert Predictor(b2).predict(q)["price"] == Predictor(b).predict(q)["price"]
     eski = Bundle.from_json(bundle().to_json().replace(', "calibration": null', ""))  # alan hiç yok (eski dosya)
     assert eski.calibration is None
+
+
+def test_evds3_seri_adlari_81_il_ve_turkiye():
+    # EVDS3 bie_birimfiyat grubundaki ad biçimi (kullanıcının çıktısı, 2026-12-15): "<İl> Konut Birim Fiyatları"
+    sonuc = {bolge_bul(f"{ad} Konut Birim Fiyatları") for ad in IL_ADI.values()}
+    assert sonuc == {("il", k) for k in IL_ADI}
+    assert bolge_bul("Türkiye Konut Birim Fiyatları") == ("ulke", "TR")
