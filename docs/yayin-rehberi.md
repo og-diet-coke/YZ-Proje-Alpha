@@ -97,6 +97,16 @@ Bu yapılmazsa e-postadaki onay / şifre yenileme bağlantıları yerel adrese g
 
 Sorun çıkarsa: Render → servis → **Logs**; Vercel → proje → **Logs** (ya da **Deployments → Build Logs**). Hata metnini sır içermeyecek şekilde paylaş.
 
+## 5. Hesaplayıcı'yı uyanık tutma (GitHub Actions)
+
+Render ücretsiz servis ~15 dk istek almazsa uyur; ilk öneri ~1 dk sürer. `.github/workflows/hesaplayici-uyanik.yml` her ~10 dk'da bir `/health` çağırır.
+
+1. GitHub'da depo → **Settings** → **Secrets and variables** → **Actions** → **Variables** sekmesi → **New repository variable**.
+2. Name: `HESAPLAYICI_URL`, Value: Render adresi (sonunda `/` olmadan) → **Add variable**.
+3. **Actions** sekmesi → "Hesaplayıcı uyanık tutma" → **Run workflow** (elle bir kez dene) → yeşil tik ve günlükte `HTTP 200`.
+
+Notlar: GitHub zamanlanmış işleri birkaç dakika geciktirebilir; depoda 60 gün hiç değişiklik olmazsa zamanlama durur (Actions sekmesinden yeniden açılır). Tek servis sürekli açıkken Render'ın ücretsiz 750 saat/ay sınırı aşılmaz.
+
 ## Sorun giderme
 
 | Ekranda | Olası neden | Ne yapılır |
