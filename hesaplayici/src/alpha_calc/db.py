@@ -41,9 +41,9 @@ def _jsonb(x):
         return json.dumps(x, default=str)
 
 
-def connect(dsn: str | None = None):
+def connect(dsn: str | None = None, **kw):
     import psycopg  # pip install "psycopg[binary]"  (ücretsiz, açık kaynak)
-    return psycopg.connect(dsn or os.environ["ALPHA_DATABASE_URL"])
+    return psycopg.connect(dsn or os.environ["ALPHA_DATABASE_URL"], **kw)
 
 
 def _fetch_df(cur, sql: str, params=()) -> pd.DataFrame:

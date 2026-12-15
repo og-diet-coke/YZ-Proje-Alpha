@@ -47,7 +47,7 @@ def oku_birim_fiyat(path: Path) -> tuple[list[tuple[str, float]], str]:
 
 def ilce_il_esleme() -> dict[int, int]:
     from alpha_calc import db
-    with db.connect() as conn, conn.cursor() as cur:
+    with db.connect(connect_timeout=20) as conn, conn.cursor() as cur:
         cur.execute("select id, province_id from public.districts")
         return {int(i): int(p) for i, p in cur.fetchall()}
 
@@ -61,9 +61,24 @@ def main() -> int:
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
 
+    for yol, ne in ((a.model, "Model dosyası"), (a.birim_fiyat, "Birim fiyat dosyası")):
+        if not yol.exists():
+            var = ", ".join(sorted(p.name for p in yol.parent.glob("*"))) if yol.parent.exists() else "klasör yok"
+            print(f"{ne} bulunamadı: {yol}\n  {yol.parent} içinde: {var}", file=sys.stderr)
+            return 2
+    print("[1/3] model okunuyor…", flush=True)
     b = Bundle.from_json(a.model.read_text(encoding="utf-8"))
     rows, donem = oku_birim_fiyat(a.birim_fiyat)
-    esleme = ilce_il_esleme()
+    print("[2/3] ilçe → il eşlemesi veri tabanından okunuyor (salt-okunur)…", flush=True)
+    try:
+        esleme = ilce_il_esleme()
+    except KeyError:
+        print("ALPHA_DATABASE_URL tanımlı değil — hesaplayici/.env dosyasına ekle.", file=sys.stderr)
+        return 2
+    except Exception as e:  # bağlantı/zaman aşımı; bağlantı dizesi yazdırılmaz
+        print(f"Veri tabanına bağlanılamadı: {type(e).__name__}", file=sys.stderr)
+        return 3
+    print(f"      {len(esleme)} ilçe okundu.\n[3/3] kalibrasyon kuruluyor…\n", flush=True)
     spread = kal.location_spread(b.ridge)
     cal = kal.build(rows, donem, esleme, spread)
     for n in cal.notes:
@@ -72,11 +87,12 @@ def main() -> int:
     print(f"Kaynak: {cal.source}  dönem: {cal.period}")
     print(f"Referans: {IL_ADI[cal.ref_province]} = {cal.ref_level:,.0f} TL/m²   il içi yayılım σ = {spread:.3f} (log)")
     tur = Counter(cal.level_kind.values())
-    print(f"İl düzeyleri: {tur.get('il', 0)} il değeri, {tur.get('bolge', 0)} bölge değeri, {tur.get('ulke', 0)} Türkiye değeri; "
+    print(f"İl düzeyleri: {tur.get('il', 0)} il değeri, {tur.get('bolge', 0)} bölge değeri, "
+          f"{tur.get('bolge_ort', 0)} bölgedeki illerin ortalaması, {tur.get('ulke', 0)} Türkiye değeri; "
           f"{81 - len(cal.level)} il eksik (bu illerde düzeltme yapılmaz)")
-    print(f"{'il':<16}{'kaynak':<8}{'TL/m²':>10}{'oran':>8}")
+    print(f"{'il':<16}{'kaynak':<10}{'TL/m²':>10}{'oran':>8}")
     for il in sorted(cal.level, key=lambda k: -cal.level[k]):
-        print(f"{IL_ADI[il]:<16}{cal.level_kind[il]:<8}{cal.level[il]:>10,.0f}{cal.level[il] / cal.ref_level:>8.2f}")
+        print(f"{IL_ADI[il]:<16}{cal.level_kind[il]:<10}{cal.level[il]:>10,.0f}{cal.level[il] / cal.ref_level:>8.2f}")
 
     b.calibration = cal
     eski = b.meta.get("label", "")

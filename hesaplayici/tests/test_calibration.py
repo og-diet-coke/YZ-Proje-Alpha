@@ -133,3 +133,11 @@ def test_evds3_seri_adlari_81_il_ve_turkiye():
     sonuc = {bolge_bul(f"{ad} Konut Birim Fiyatları") for ad in IL_ADI.values()}
     assert sonuc == {("il", k) for k in IL_ADI}
     assert bolge_bul("Türkiye Konut Birim Fiyatları") == ("ulke", "TR")
+
+
+def test_degeri_olmayan_il_bolgedeki_illerin_ortalamasini_alir():
+    # 2026-Q3'te TCMB Bayburt'a değer vermedi; TRA1 = Erzurum, Erzincan, Bayburt
+    c = kal.build([("İzmir", 57562), ("Erzurum", 28220), ("Erzincan", 35938), ("Türkiye", 53848)], "2026-Q3", {}, 0.3)
+    assert c.level_kind[69] == "bolge_ort"
+    assert abs(c.level[69] - math.sqrt(28220 * 35938)) < 1e-6
+    assert c.level_kind[6] == "ulke"                                   # Ankara bölgesinde hiç il değeri yok

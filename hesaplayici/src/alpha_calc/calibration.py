@@ -31,7 +31,7 @@ class RegionCalibration:
     ref_province: int
     ref_level: float                          # TL/m², referans il
     level: dict[int, float]                   # il → TL/m² (il yoksa bölge/ülke değeriyle doldurulmuş)
-    level_kind: dict[int, str]                # il → "il" | "bolge" | "ulke"
+    level_kind: dict[int, str]                # il → "il" | "bolge" | "bolge_ort" | "ulke"
     district_province: dict[int, int]         # ilçe kimliği → il (plaka) kodu
     spread_log: float                         # il içi konum yayılımı (σ, log)
     notes: list[str] = field(default_factory=list)
@@ -87,7 +87,8 @@ def build(rows: list[tuple[str, float]], period: str, district_province: dict[in
           source: str = "TCMB Konut Fiyat Endeksi — konut birim fiyatları (TL/m²)",
           ref_province: int = REFERANS_IL) -> RegionCalibration:
     """rows: (TCMB'deki ad, TL/m²). Ad il, İBBS-2 bölgesi ya da Türkiye olabilir.
-    Her il için öncelik: il değeri → bölge değeri → Türkiye değeri. Referans ilin değeri ŞART."""
+    Her il için öncelik: il değeri → bölge değeri → bölgedeki illerin geometrik ortalaması → Türkiye değeri.
+    Referans ilin il ya da bölge değeri ŞART."""
     il_v, bolge_v, ulke_v, notes = {}, {}, None, []
     for ad, v in rows:
         try:
@@ -103,15 +104,23 @@ def build(rows: list[tuple[str, float]], period: str, district_province: dict[in
         if tur == "il": il_v[kod] = v
         elif tur == "bolge": bolge_v[kod] = v
         else: ulke_v = v
+    # Bölgenin il değerlerinin geometrik ortalaması: TCMB'nin bazı küçük illerde (ör. Bayburt) değer vermediği
+    # çeyrekler için Türkiye ortalamasından daha yakın bir tahmin (komşu iller).
+    komsu: dict[str, list[float]] = {}
+    for il, v in il_v.items():
+        komsu.setdefault(BOLGE_OF[il], []).append(v)
     level, kind = {}, {}
     for il in IL_ADI:
+        b = BOLGE_OF[il]
         if il in il_v:
             level[il], kind[il] = il_v[il], "il"
-        elif BOLGE_OF[il] in bolge_v:
-            level[il], kind[il] = bolge_v[BOLGE_OF[il]], "bolge"
+        elif b in bolge_v:
+            level[il], kind[il] = bolge_v[b], "bolge"
+        elif komsu.get(b):
+            level[il], kind[il] = math.exp(sum(map(math.log, komsu[b])) / len(komsu[b])), "bolge_ort"
         elif ulke_v is not None:
             level[il], kind[il] = ulke_v, "ulke"
-    if ref_province not in level or kind[ref_province] == "ulke":
+    if ref_province not in level or kind[ref_province] not in ("il", "bolge"):
         raise ValueError(f"Referans il ({IL_ADI[ref_province]}) için il ya da bölge birim fiyatı yok — kalibrasyon kurulamaz.")
     return RegionCalibration(source, period, ref_province, level[ref_province], level, kind,
                              {int(k): int(v) for k, v in district_province.items()}, float(spread_log), notes)
