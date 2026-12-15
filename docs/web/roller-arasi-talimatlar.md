@@ -46,3 +46,4 @@ Bu belge diğer rollerin dosyalarını değiştirmez; istekler burada toplanır,
 - **Kiralık:** Kullanıcının yeni tanımı kira fiyat aralığını da içeriyor; **karar: ilk sürümde yalnızca satış**; kira modeli sonraki sürümde (bkz. `konusma-ozeti.md` 1.3).
 - Yanıtta **fiyat aralığı** (alt/üst) ve güven düzeyi zorunlu; ekranın ana öğesi aralık.
 - **Yeniden tahmin (2026-12-14) — yapıldı:** bilgiler ve model aynıysa yeni satır yazılmaz, yanıtta `reused: true` ve var olan `prediction_id`; web "değişmedi" notunu gösterir (bkz. `docs/hesaplayici/konusma-ozeti.md` 10.13).
+- **Bölgesel fiyat düzeyi (2026-12-15) — Hesaplayıcı tarafı yapıldı, model yayını kullanıcıda:** İzmir dışı ilçelerde yanıta yeni uyarı kodu `regional_price_level` eklenir (TCMB il/bölge m² fiyatıyla düzey ayarı). Web `UYARI_METNI`'ne metni eklendi; `unseen_district` de gelmeye devam ettiği için "düşük güven" etiketi sürer (bkz. `docs/hesaplayici/konusma-ozeti.md` 10.14).

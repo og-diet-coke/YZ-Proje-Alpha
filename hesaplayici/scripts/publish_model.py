@@ -51,6 +51,8 @@ def main() -> int:
             return 2
         bundle = Bundle.from_json(a.from_file.read_text(encoding="utf-8"))
         notes = f"Dosyadan yayımlandı: {a.from_file.name} — {bundle.meta.get('label', '')}"
+        if bundle.calibration is not None:
+            notes += f" — bölgesel düzey: {bundle.calibration.source}, dönem {bundle.calibration.period}"
     elif a.synthetic_demo:
         if not a.dry_run and not a.i_understand_synthetic:
             print("Sentetik modeli uzak DB'ye yazmak için --i-understand-synthetic gerekli.", file=sys.stderr)

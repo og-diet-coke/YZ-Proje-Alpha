@@ -204,3 +204,18 @@ Ayrıntılı adımlar konuşmada verildi; özet:
 - **Davranış:** `POST /v1/predict {property_id}` hesapladıktan sonra bu kullanıcının bu taşınmaz için **en son** tahminine bakar (`db.find_reusable_prediction`). Model sürümü **ve** `input_snapshot` (jsonb eşitliği) aynıysa yeni satır yazılmaz; yanıt aynı hesap + `"reused": true` + o kaydın `prediction_id`'si. Biri farklıysa (taşınmaz düzenlendi ya da yeni model) her zamanki gibi yazılır, `"reused": false`. `property_id`'siz uç da `"reused": false` döndürür.
 - **Neden Hesaplayıcı'da:** model kimliğini ve modele giren anlık görüntüyü yalnızca bu servis biliyor; web bunu güvenilir biçimde karşılaştıramaz.
 - **Denendi:** jsonb sayı eşitliği (`{"a":100.0}` = `{"a":100}` → doğru) ve sorgu sözdizimi uzak DB'de salt-okunur; birim testleri (aynı model → yeniden kullanım, yeni model → yeni satır; sorgunun kullanıcı ve taşınmazla sınırlı olduğu). Testler 58/58. **Denenmedi:** gerçek DB'ye yazma yolu (kullanıcının makinesinde).
+
+### 10.14 2026-12-15 — İzmir dışı iller: TCMB il/bölge birim fiyatıyla fiyat düzeyi kalibrasyonu
+
+- **Sorun:** model yalnızca İzmir ilanlarıyla eğitildi; tanımadığı ilçede konum etkisi ≈ 0 → her ilde "İzmir ortalaması" (İstanbul'da düşük, birçok ilde yüksek).
+- **Karar (kullanıcı onayı: "evet, kalibrasyona başla"):** ilan kazıma ya da bot ile sahte ilan YOK; resmî açık veri: **TCMB EVDS konut birim fiyatları (TL/m²)**.
+- **Yöntem (`alpha_calc/calibration.py`, `alpha_calc/bolge.py`):**
+  - Yalnızca model ilçeyi tanımıyorsa (`unseen_district`): `düzeltme = ln(birim_fiyat(il) / birim_fiyat(İzmir))` → log tahmine ve "Konum" katkısına eklenir; baz fiyat değişmez, katkıların toplamı yine tahmin − baz.
+  - İl değeri yoksa İBBS-2 bölgesinin değeri, o da yoksa Türkiye değeri kullanılır (kaynak türü model dosyasında saklanır).
+  - Aralık: `q' = √(q² + (z·σ)²)`; σ = modelin İzmir'de öğrendiği ilçe + mahalle etkilerinin yayılımı (log, [0,10–0,50] arası). İl ortalaması ilçe/mahalle farkını bilmediği için dürüst biçimde genişler.
+  - Yeni uyarı kodu `regional_price_level` (web metni `UYARI_METNI`); `unseen_district` korunur → "düşük güven" etiketi sürer.
+  - Kalibrasyon **model dosyasının parçası** (`Bundle.calibration`, eski dosyalar alan olmadan yüklenir) → TCMB verisi değişince yeni model sürümü; aynı-girdi yeniden kullanım kuralı bozulmaz. İlçe → il eşlemesi kalibrasyon anında DB'den salt-okunur alınıp dosyaya yazılır; API'nin girdisi değişmez.
+- **Betikler:** `scripts/tcmb_birim_fiyat.py` (`kesfet` / `seriler` / `indir`; anahtar `TCMB_EVDS_ANAHTARI`, başlıkta gönderilir, ekrana yazılmaz; elle hazırlanmış CSV de olur), `scripts/kalibre_et.py` (il tablosunu yazdırır, yeni model dosyası üretir) → `publish_model.py --from-file … --activate`.
+- **Denendi:** 21 yeni test (ad çözümleme, öncelik sırası, yalnızca tanınmayan ilçede uygulama, referans ilde 0, genişletme formülü, model dosyası gidiş-dönüş); toplam 79/79. Gerçek İzmir 0.1.2 dosyası + **uydurma** CSV ile yerel deneme: İstanbul'daki 120 m² daire 6,53 Mn → 8,86 Mn TL (oran 71.000/52.340 = 1,36), aralık [4,1–10,4] → [4,7–16,7] Mn.
+- **Varsayıldı / denenmedi:** EVDS uç adresleri resmî kılavuza göre yazıldı ama bu ortamdan `tcmb.gov.tr`'ye erişilemiyor; seri kodları ve seri adlarının biçimi kullanıcının makinesinde `kesfet`/`seriler` ile doğrulanacak. TCMB'nin il düzeyinde değil yalnızca bölge düzeyinde yayımladığı iller bölge değerini alır.
+- **Kaynak gösterimi:** "Kaynak: TCMB EVDS" (uyarı metninde TCMB adı geçiyor).

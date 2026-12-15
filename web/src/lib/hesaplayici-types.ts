@@ -47,6 +47,8 @@ export const UYARI_METNI: Record<string, string> = {
   unseen_neighborhood: "Bu mahalle için ayrı veri yok; tahmin ilçe geneline göre yapıldı.",
   net_gross_ratio_low: "Net alan, brüt alana göre alışılmadık derecede küçük. Değerleri kontrol edin.",
   area_unusually_large: "Alan alışılmadık derecede büyük. Değeri kontrol edin.",
+  regional_price_level:
+    "Fiyat düzeyi, TCMB'nin bu il (ya da bölge) için yayımladığı ortalama konut m² fiyatına göre ayarlandı. İlçe ve mahalle farkları henüz modelde yok; aralık bu yüzden geniş.",
   no_final_price_training_data: "Gerçekleşen satış fiyatı verisi yok; tahmin ilan fiyatlarına dayanıyor.",
 };
 

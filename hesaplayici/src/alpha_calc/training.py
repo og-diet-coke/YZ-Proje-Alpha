@@ -10,6 +10,7 @@ import pandas as pd
 from . import __version__
 from .evaluate import regression_metrics, time_group_split
 from .features import month_index, prepare
+from .calibration import RegionCalibration
 from .models import BaselineStats, RidgeLogModel
 from .quality import Imputer, flag_price_outliers
 from .schema import COLS, CONFIG
@@ -28,6 +29,7 @@ class Bundle:
     ridge: RidgeLogModel | None
     q_table: dict | None
     metrics: dict = field(default_factory=dict)
+    calibration: RegionCalibration | None = None  # eğitim verisi olmayan iller için fiyat düzeyi (calibration.py)
 
     def to_json(self) -> str:
         def default(o):
@@ -38,14 +40,17 @@ class Bundle:
         return json.dumps({"meta": self.meta, "imputer": self.imputer.to_dict(),
                            "baseline": self.baseline.to_dict() if self.baseline else None,
                            "ridge": self.ridge.to_dict() if self.ridge else None,
-                           "q_table": self.q_table, "metrics": self.metrics}, default=default, ensure_ascii=False)
+                           "q_table": self.q_table, "metrics": self.metrics,
+                           "calibration": self.calibration.to_dict() if self.calibration else None},
+                          default=default, ensure_ascii=False)
 
     @classmethod
     def from_json(cls, s: str) -> "Bundle":
         d = json.loads(s)
         return cls(d["meta"], Imputer.from_dict(d["imputer"]),
                    BaselineStats.from_dict(d["baseline"]) if d["baseline"] else None,
-                   RidgeLogModel.from_dict(d["ridge"]) if d["ridge"] else None, d["q_table"], d["metrics"])
+                   RidgeLogModel.from_dict(d["ridge"]) if d["ridge"] else None, d["q_table"], d["metrics"],
+                   RegionCalibration.from_dict(d["calibration"]) if d.get("calibration") else None)
 
 
 FEATURE_SPEC = {  # model_versions.feature_spec için; sütun adı/anlamı değişirse YENİ sürüm

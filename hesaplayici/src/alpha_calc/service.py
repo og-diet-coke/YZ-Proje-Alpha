@@ -80,6 +80,17 @@ class Predictor:
             if int(dist) not in m.dist: warns.append("unseen_district")
             elif not pd.isna(nb) and int(nb) not in m.nb: warns.append("unseen_neighborhood")
 
+        # Bölgesel fiyat düzeyi (calibration.py): model ilçeyi tanımıyorsa (İzmir dışı) konum etkisi ≈ İzmir ortalaması
+        # olur; TCMB il/bölge birim fiyatının İzmir'e oranı kadar kaydırılır, il içi belirsizlik kadar aralık genişler.
+        cal = b.calibration
+        if cal is not None and "unseen_district" in warns:
+            adj, info = cal.adjust(dist)
+            if info is not None:
+                groups["location"] = groups.get("location", 0.0) + adj
+                log_pred += adj
+                q = cal.widen(q, float(b.meta["confidence_level"]))
+                warns.append("regional_price_level")
+
         # Güvenlik ağı: sayısal bozulma (NaN/sonsuz/0 TL ya da akıl dışı katkı) kayda ve ekrana gitmesin.
         effects = list(groups.values())
         if not (np.isfinite(log_pred) and np.isfinite(base_log) and all(np.isfinite(effects))

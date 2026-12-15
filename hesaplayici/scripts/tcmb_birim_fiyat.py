@@ -1,0 +1,161 @@
+"""TCMB EVDS'ten il/bölge konut birim fiyatlarını (TL/m²) indir → data/tcmb_birim_fiyat.csv
+
+Anahtar: evds2.tcmb.gov.tr → üye ol → giriş → sağ üstte adın → Profil → "API Anahtarı".
+hesaplayici/.env içine:  TCMB_EVDS_ANAHTARI=...   (depoya/sohbete YAZMA; bu betik ekrana yazmaz)
+
+Kullanım (hesaplayici klasöründe):
+  python scripts/tcmb_birim_fiyat.py kesfet                  # adında "birim"/"konut" geçen veri gruplarını listele
+  python scripts/tcmb_birim_fiyat.py seriler --grup bie_xxx  # gruptaki serileri ve çözülen il/bölge adlarını göster
+  python scripts/tcmb_birim_fiyat.py indir --grup bie_xxx [--seri-ara "birim fiyat"] [--donem 2026-10]
+
+Elle hazırlanmış CSV de olur (EVDS web arayüzünden Excel indirip): sütunlar  ad;tl_m2;donem
+  ör.  İzmir;52340;2026-10     "TR32 Aydın, Denizli, Muğla";38110;2026-10     Türkiye;40150;2026-10
+
+Not: EVDS adresleri resmî "EVDS Web Service Usage Guide"a göre yazıldı; seri kodları keşifle bulunur (denenmedi:
+bu ortamdan tcmb.gov.tr'ye erişilemiyor). Kaynak gösterimi: "Kaynak: TCMB EVDS".
+"""
+from __future__ import annotations
+import argparse
+import csv
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from alpha_calc.bolge import IL_ADI, ad_coz  # noqa: E402
+from alpha_calc.envfile import load_dotenv  # noqa: E402
+
+TABAN = os.getenv("TCMB_EVDS_TABAN", "https://evds2.tcmb.gov.tr/service/evds/")
+CIKTI = ROOT / "data" / "tcmb_birim_fiyat.csv"
+
+
+def _istek(yol: str):
+    anahtar = os.getenv("TCMB_EVDS_ANAHTARI")
+    if not anahtar:
+        sys.exit("TCMB_EVDS_ANAHTARI tanımlı değil — hesaplayici/.env dosyasına ekle (bkz. dosya başı).")
+    req = urllib.request.Request(TABAN + yol, headers={"key": anahtar, "User-Agent": "alpha-calc"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        ipucu = " (anahtar hatalı/eksik olabilir)" if e.code in (401, 403) else ""
+        sys.exit(f"EVDS HTTP {e.code}{ipucu}: {yol.split('&')[0]}")
+    except urllib.error.URLError as e:
+        sys.exit(f"EVDS'e bağlanılamadı: {e.reason}")
+
+
+def _ad(s: dict, *anahtarlar) -> str:
+    for k in anahtarlar:
+        if s.get(k):
+            return str(s[k])
+    return ""
+
+
+def bolge_bul(seri_adi: str):
+    """Seri adından il/bölge/Türkiye çöz: önce tamamı, sonra ' - ', ':', '(' ile ayrılmış parçalar (sondan başa)."""
+    r = ad_coz(seri_adi)
+    if r:
+        return r
+    parcalar = [p.strip(" )") for p in re.split(r"\s+-\s+|:|\(|\)|\|", seri_adi) if p.strip(" )")]
+    for p in reversed(parcalar):
+        r = ad_coz(p)
+        if r:
+            return r
+    return None
+
+
+def _goster(r) -> str:
+    if r is None:
+        return "—"
+    tur, kod = r
+    return {"ulke": "Türkiye", "bolge": f"bölge {kod}", "il": f"il {IL_ADI.get(kod, kod)}"}[tur]
+
+
+def kesfet(a):
+    gruplar = _istek("datagroups/mode=0&type=json")
+    terimler = [t.lower() for t in a.ara]
+    n = 0
+    for g in gruplar:
+        ad = _ad(g, "DATAGROUP_NAME", "DATAGROUP_NAME_ENG")
+        if any(t in ad.lower() for t in terimler):
+            print(f"{g.get('DATAGROUP_CODE', '?'):<28} {ad}  [{g.get('FREQUENCY_STR', '')}]")
+            n += 1
+    print(f"\n{n} grup bulundu. Sıradaki adım: python scripts/tcmb_birim_fiyat.py seriler --grup <KOD>")
+
+
+def _seriler(grup: str, ara: str | None):
+    liste = _istek(f"serieList/type=json&code={urllib.parse.quote(grup)}")
+    out = []
+    for s in liste:
+        ad = _ad(s, "SERIE_NAME", "SERIE_NAME_ENG")
+        if ara and ara.lower() not in ad.lower():
+            continue
+        out.append((s.get("SERIE_CODE"), ad, bolge_bul(ad)))
+    return out
+
+
+def seriler(a):
+    for kod, ad, r in _seriler(a.grup, a.seri_ara):
+        print(f"{kod:<30} {_goster(r):<22} {ad}")
+
+
+def indir(a):
+    ss = [s for s in _seriler(a.grup, a.seri_ara) if s[2] is not None]
+    if not ss:
+        sys.exit("Bu grupta il/bölge adı çözülebilen seri yok (önce: seriler --grup ...).")
+    bitis = date.today()
+    bas = date(bitis.year - 2, 1, 1)
+    deger: dict[str, tuple[str, float]] = {}
+    for i in range(0, len(ss), 20):  # istek başına ≤20 seri
+        kodlar = [k for k, _, _ in ss[i:i + 20]]
+        veri = _istek(f"series={'-'.join(kodlar)}&startDate={bas:%d-%m-%Y}&endDate={bitis:%d-%m-%Y}&type=json")
+        for satir in veri.get("items", []):
+            tarih = str(satir.get("Tarih", ""))
+            for k in kodlar:
+                v = satir.get(k.replace(".", "_"))
+                if v in (None, "", "null"):
+                    continue
+                if a.donem and not tarih.startswith(a.donem):
+                    continue
+                deger[k] = (tarih, float(v))  # tarih artan → en günceli kalır
+    CIKTI.parent.mkdir(parents=True, exist_ok=True)
+    with CIKTI.open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["ad", "tl_m2", "donem", "seri", "seri_adi"])
+        for kod, ad, r in ss:
+            if kod not in deger:
+                print(f"[ATLA ] değer yok: {kod} {ad}")
+                continue
+            tarih, v = deger[kod]
+            tur, k = r
+            etiket = "Türkiye" if tur == "ulke" else (k if tur == "bolge" else IL_ADI[k])
+            w.writerow([etiket, f"{v:.2f}", tarih, kod, ad])
+            print(f"{_goster(r):<22} {v:>12,.0f} TL/m²  {tarih}")
+    print(f"\nYazıldı: {CIKTI.relative_to(ROOT)}  — sıradaki adım: python scripts/kalibre_et.py --help")
+
+
+def main():
+    load_dotenv()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    alt = ap.add_subparsers(dest="komut", required=True)
+    k = alt.add_parser("kesfet"); k.add_argument("--ara", nargs="+", default=["birim", "konut"])
+    k.set_defaults(f=kesfet)
+    for ad, f in (("seriler", seriler), ("indir", indir)):
+        p = alt.add_parser(ad); p.add_argument("--grup", required=True); p.add_argument("--seri-ara")
+        if ad == "indir":
+            p.add_argument("--donem", help="ör. 2026-10 (varsayılan: en güncel dönem)")
+        p.set_defaults(f=f)
+    a = ap.parse_args()
+    a.f(a)
+
+
+if __name__ == "__main__":
+    main()
