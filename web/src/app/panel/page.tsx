@@ -3,21 +3,21 @@ import Link from "next/link";
 import { Bildirim } from "@/components/Alan";
 import { TasinmazKarti } from "@/components/TasinmazKarti";
 import { kullaniciGerekli } from "@/lib/oturum";
-import { konumAdlari, tahminOzetleri, tasinmazlarim, telefonuProfileAktar, turAdlari } from "@/lib/veri";
+import { konumAdlari, tasinmazlarim, telefonuProfileAktar, turAdlari } from "@/lib/veri";
 
 export const metadata: Metadata = { title: "Taşınmazlarım" };
 
 export default async function Panel({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const kullanici = await kullaniciGerekli("/panel");
   const q = await searchParams;
-  await telefonuProfileAktar(kullanici);
 
-  const liste = await tasinmazlarim(kullanici.id);
-  const [konumlar, turler, tahminler] = await Promise.all([
-    konumAdlari(liste.map((t) => t.neighborhood_id)),
+  // Telefon aktarımı yalnızca ilk girişte bir şey yazar; beklemeyi uzatmasın diye diğer okumalarla paralel.
+  const [{ liste, ozetler: tahminler }, turler] = await Promise.all([
+    tasinmazlarim(kullanici.id),
     turAdlari(),
-    tahminOzetleri(liste.map((t) => t.id)),
+    telefonuProfileAktar(kullanici),
   ]);
+  const konumlar = await konumAdlari(liste.map((t) => t.neighborhood_id)); // çoğunlukla bellekten
   const ad = (kullanici.user_metadata?.full_name as string | undefined)?.split(" ")[0];
 
   return (
@@ -30,6 +30,12 @@ export default async function Panel({ searchParams }: { searchParams: Promise<Re
         <Link href="/tasinmaz/yeni" className="dugme">+ Yeni taşınmaz</Link>
       </div>
       {q.silindi && <Bildirim tur="bilgi">Taşınmaz silindi.</Bildirim>}
+      {liste.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-marka-100 bg-marka-50 px-4 py-3 text-sm">
+          <span className="text-marka-800">Siteyi denediniz mi? Hataları ve istediğiniz özellikleri bize iletin.</span>
+          <Link href="/geri-bildirim" className="font-medium text-marka-700 hover:underline">Geri bildirim ver →</Link>
+        </div>
+      )}
 
       {liste.length === 0 ? (
         <div className="kart text-center">

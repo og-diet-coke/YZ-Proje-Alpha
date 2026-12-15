@@ -161,3 +161,26 @@ test("başlık: kullanıcı adı öncelikli; yoksa mahalle · tür; özellik öz
   assert.equal(baslikSema.parse("   "), undefined);
   assert.ok(!baslikSema.safeParse("x".repeat(81)).success);
 });
+
+import { yanitlariTopla, METIN_SINIRI } from "./geri-bildirim.ts";
+
+test("geri bildirim: yalnızca bilinen sorular ve geçerli seçenekler saklanır", () => {
+  const fd = new FormData();
+  fd.set("genel", "5");
+  fd.append("ozellikler", "kiralik");
+  fd.append("ozellikler", "kiralik");
+  fd.append("ozellikler", "uydurma");
+  fd.set("hiz", "roket"); // geçersiz seçenek → atılır
+  fd.set("hatalar", "  giriş   yaparken\nhata  ");
+  fd.set("bilinmeyen_alan", "x");
+  const r = yanitlariTopla(fd);
+  assert.ok(r.ok);
+  if (r.ok) assert.deepEqual(r.yanitlar, { genel: "5", hatalar: "giriş yaparken hata", ozellikler: ["kiralik"] });
+});
+
+test("geri bildirim: boş form ve çok uzun metin reddedilir", () => {
+  assert.equal(yanitlariTopla(new FormData()).ok, false);
+  const fd = new FormData();
+  fd.set("diger", "a".repeat(METIN_SINIRI + 1));
+  assert.equal(yanitlariTopla(fd).ok, false);
+});

@@ -1,15 +1,37 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
-import { tasinmazOlustur, type TasinmazFormDurumu } from "./actions";
+import type { TasinmazFormDurumu } from "./actions";
 import { Alan, Bildirim } from "@/components/Alan";
-import { KonumSecici } from "@/components/KonumSecici";
+import { KonumSecici, type KonumBaslangici } from "@/components/KonumSecici";
 
 export type TurSecenegi = { code: string; ad: string; katUygulanir: boolean };
 
-export function TasinmazFormu({ turler }: { turler: TurSecenegi[] }) {
-  const [durum, eylem, bekliyor] = useActionState<TasinmazFormDurumu, FormData>(tasinmazOlustur, {});
-  const [tur, setTur] = useState(turler[0]?.code ?? "apartment");
+/** Düzenlemede formun dolu gelmesi için kayıtlı değerler. */
+export type TasinmazBaslangici = {
+  title: string | null;
+  property_type_code: string | null;
+  konum: KonumBaslangici | null;
+  gross_area_m2: number | null;
+  net_area_m2: number | null;
+  building_age: number | null;
+  floor: number | null;
+  building_total_floors: number | null;
+};
+
+const d = (v: number | null | undefined) => (v === null || v === undefined ? undefined : v);
+
+/** Yeni taşınmaz ve düzenleme için ortak form. Eylem (oluştur / güncelle) dışarıdan verilir. */
+export function TasinmazFormu({
+  turler, kaydet, baslangic, dugmeMetni = "Kaydet ve fiyat önerisi al",
+}: {
+  turler: TurSecenegi[];
+  kaydet: (d: TasinmazFormDurumu, fd: FormData) => Promise<TasinmazFormDurumu>;
+  baslangic?: TasinmazBaslangici;
+  dugmeMetni?: string;
+}) {
+  const [durum, eylem, bekliyor] = useActionState<TasinmazFormDurumu, FormData>(kaydet, {});
+  const [tur, setTur] = useState(baslangic?.property_type_code ?? turler[0]?.code ?? "apartment");
   const h = durum.hatalar ?? {};
   const katUygulanir = turler.find((t) => t.code === tur)?.katUygulanir ?? true;
 
@@ -44,7 +66,7 @@ export function TasinmazFormu({ turler }: { turler: TurSecenegi[] }) {
 
         <Alan ad="title" etiket="Taşınmaza bir ad verin (isteğe bağlı)" hata={h.title}
           aciklama="Listede kolayca ayırt etmeniz için. Boş bırakırsanız mahalle ve türden otomatik bir ad oluşturulur.">
-          <input id="title" name="title" maxLength={80} className="girdi" placeholder="ör. Bostanlı'daki daire, Annemin evi" />
+          <input id="title" name="title" maxLength={80} className="girdi" defaultValue={baslangic?.title ?? undefined} placeholder="ör. Bostanlı'daki daire, Annemin evi" />
         </Alan>
 
         <Alan ad="property_type_code" etiket="Taşınmaz türü" hata={h.property_type_code}>
@@ -53,7 +75,7 @@ export function TasinmazFormu({ turler }: { turler: TurSecenegi[] }) {
           </select>
         </Alan>
 
-        <KonumSecici hatalar={h} />
+        <KonumSecici hatalar={h} baslangic={baslangic?.konum ?? undefined} />
       </section>
 
       <section className="kart space-y-4">
@@ -65,27 +87,27 @@ export function TasinmazFormu({ turler }: { turler: TurSecenegi[] }) {
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Alan ad="gross_area_m2" etiket="Brüt alan (m²)" hata={h.gross_area_m2} aciklama="Tapudaki / ortak alanlar dahil alan.">
-            <input id="gross_area_m2" name="gross_area_m2" type="number" inputMode="decimal" min={1} step="0.01" className="girdi" />
+            <input id="gross_area_m2" name="gross_area_m2" defaultValue={d(baslangic?.gross_area_m2)} type="number" inputMode="decimal" min={1} step="0.01" className="girdi" />
           </Alan>
           <Alan ad="net_area_m2" etiket="Net alan (m²)" hata={h.net_area_m2} aciklama="Duvarlar içindeki kullanım alanı.">
-            <input id="net_area_m2" name="net_area_m2" type="number" inputMode="decimal" min={1} step="0.01" className="girdi" />
+            <input id="net_area_m2" name="net_area_m2" defaultValue={d(baslangic?.net_area_m2)} type="number" inputMode="decimal" min={1} step="0.01" className="girdi" />
           </Alan>
           <Alan ad="building_age" etiket="Bina yaşı" hata={h.building_age} aciklama="Yeni bina için 0.">
-            <input id="building_age" name="building_age" type="number" inputMode="numeric" min={0} max={250} className="girdi" />
+            <input id="building_age" name="building_age" defaultValue={d(baslangic?.building_age)} type="number" inputMode="numeric" min={0} max={250} className="girdi" />
           </Alan>
           <Alan ad="building_total_floors" etiket="Binanın kat sayısı" hata={h.building_total_floors}>
-            <input id="building_total_floors" name="building_total_floors" type="number" inputMode="numeric" min={1} max={150} className="girdi" />
+            <input id="building_total_floors" name="building_total_floors" defaultValue={d(baslangic?.building_total_floors)} type="number" inputMode="numeric" min={1} max={150} className="girdi" />
           </Alan>
           {katUygulanir && (
             <Alan ad="floor" etiket="Bulunduğu kat" hata={h.floor} aciklama="Zemin kat 0, bodrum için eksi (ör. −1).">
-              <input id="floor" name="floor" type="number" inputMode="numeric" min={-10} max={150} className="girdi" />
+              <input id="floor" name="floor" defaultValue={d(baslangic?.floor)} type="number" inputMode="numeric" min={-10} max={150} className="girdi" />
             </Alan>
           )}
         </div>
       </section>
 
       <div className="flex items-center gap-3">
-        <button className="dugme" disabled={bekliyor}>{bekliyor ? "Kaydediliyor…" : "Kaydet ve fiyat önerisi al"}</button>
+        <button className="dugme" disabled={bekliyor}>{bekliyor ? "Kaydediliyor…" : dugmeMetni}</button>
         <span className="text-xs text-stone-500">Bilgileriniz yalnızca sizin hesabınızda görünür.</span>
       </div>
     </form>

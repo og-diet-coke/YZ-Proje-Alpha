@@ -16,13 +16,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       {/* suppressHydrationWarning: bazı tarayıcı eklentileri <body>'ye sınıf ekliyor (ör. "vc-init"); yalnızca bu etiketi etkiler */}
       <body className="min-h-screen antialiased" suppressHydrationWarning>
         <header className="border-b border-stone-200 bg-white">
-          <nav className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
+          <nav className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
             <Link href="/" className="text-lg font-bold text-marka-700">Alpha Emlak</Link>
-            <div className="flex items-center gap-3 text-sm">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               {kullanici ? (
                 <>
                   <Link href="/panel" className="hover:text-marka-700">Taşınmazlarım</Link>
                   <Link href="/tasinmaz/yeni" className="hover:text-marka-700">Yeni taşınmaz</Link>
+                  <Link href="/hesap" className="hover:text-marka-700">Hesabım</Link>
                   <form action={cikisYap}>
                     <button className="text-stone-500 hover:text-stone-800">Çıkış</button>
                   </form>
@@ -40,6 +41,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <footer className="mx-auto max-w-5xl px-4 pb-8 text-xs text-stone-500">
           Gösterilen fiyatlar tahmindir; ekspertiz raporu yerine geçmez. ·{" "}
           <Link href="/kvkk" className="underline hover:text-stone-700">Kişisel verilerin korunması</Link>
+          {kullanici && (
+            <>
+              {" · "}
+              <Link href="/geri-bildirim" className="underline hover:text-stone-700">Geri bildirim</Link>
+            </>
+          )}
         </footer>
       </body>
     </html>

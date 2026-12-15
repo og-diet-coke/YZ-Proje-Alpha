@@ -1,7 +1,8 @@
 import "server-only";
 import { createClient } from "./supabase/server";
+import { genelIstemci, sureliOnbellek } from "./supabase/genel";
 import { TELEFON_DESENI } from "./kayit-sema";
-import type { User } from "@supabase/supabase-js";
+import type { OturumKullanicisi } from "./oturum";
 import type { Tahmin } from "./hesaplayici-types";
 import { kayittanTahmin, type KatkiKaydi, type ModelBilgisi, type TahminKaydi } from "./tahmin-kaydi";
 
@@ -12,6 +13,9 @@ export type TasinmazSatiri = {
   title: string | null;
   property_type_code: string | null;
   neighborhood_id: number;
+  district_id: number | null;
+  province_id: number | null;
+  attributes: Record<string, unknown> | null;
   gross_area_m2: number | null;
   net_area_m2: number | null;
   building_age: number | null;
@@ -40,14 +44,15 @@ export type TahminSatiri = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const TASINMAZ_ALANLARI =
-  "id, title, property_type_code, neighborhood_id, gross_area_m2, net_area_m2, building_age, floor, building_total_floors, missing_fields, completeness, created_at, updated_at";
+  "id, title, property_type_code, neighborhood_id, district_id, province_id, attributes, gross_area_m2, net_area_m2, building_age, floor, building_total_floors, missing_fields, completeness, created_at, updated_at";
 const TAHMIN_ALANLARI = "id, property_id, model_version_id, predicted_price, price_lower, price_upper, confidence_level, warnings, created_at";
 
 /** numeric sütunlar PostgREST'ten metin gelebilir → sayıya çevir. */
 const sayi = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 function tasinmazCevir(r: Record<string, unknown>): TasinmazSatiri {
+  const { son: _s, toplam: _t, gecmis: _g, ...alanlar } = r; // gömülü ilişkiler satıra karışmasın
   return {
-    ...(r as TasinmazSatiri),
+    ...(alanlar as TasinmazSatiri),
     gross_area_m2: sayi(r.gross_area_m2),
     net_area_m2: sayi(r.net_area_m2),
     completeness: Number(r.completeness ?? 0),
@@ -63,95 +68,104 @@ function tahminCevir(r: Record<string, unknown>): TahminSatiri {
   };
 }
 
-export async function tasinmazlarim(kullaniciId: string): Promise<TasinmazSatiri[]> {
+export type TahminOzeti = { son: TahminSatiri; onceki: TahminSatiri | null; sayi: number };
+
+/** Panel: kullanıcının taşınmazları + her birinin son iki önerisi ve öneri sayısı — TEK sorguda
+ *  (PostgREST ilişkili tablo gömme). Önceden taşınmazlar ve öneriler iki ayrı gidiş-dönüşle okunuyordu. */
+export async function tasinmazlarim(kullaniciId: string): Promise<{ liste: TasinmazSatiri[]; ozetler: Map<string, TahminOzeti> }> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("properties")
-    .select(TASINMAZ_ALANLARI)
+    .select(`${TASINMAZ_ALANLARI}, son:predictions(${TAHMIN_ALANLARI}), toplam:predictions(count)`)
     .eq("owner_id", kullaniciId)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("created_at", { referencedTable: "son", ascending: false })
+    .limit(2, { referencedTable: "son" });
   if (error) throw new Error("Taşınmazlar okunamadı.");
-  return (data ?? []).map(tasinmazCevir);
+  const ozetler = new Map<string, TahminOzeti>();
+  const liste = (data ?? []).map((r: Record<string, unknown>) => {
+    const t = tasinmazCevir(r);
+    const son = ((r.son as Record<string, unknown>[] | null) ?? []).map(tahminCevir);
+    const sayi = Number((r.toplam as { count: number }[] | null)?.[0]?.count ?? son.length);
+    if (son[0]) ozetler.set(t.id, { son: son[0], onceki: son[1] ?? null, sayi });
+    return t;
+  });
+  return { liste, ozetler };
 }
 
-export async function tasinmazGetir(id: string): Promise<TasinmazSatiri | null> {
+/** Taşınmaz + öneri geçmişi (yeniden eskiye, en çok 50) tek sorguda. RLS: başkasının taşınmazı → null. */
+export async function tasinmazGetir(id: string): Promise<{ t: TasinmazSatiri; gecmis: TahminSatiri[] } | null> {
   if (!UUID.test(id)) return null;
   const supabase = await createClient();
-  const { data, error } = await supabase.from("properties").select(TASINMAZ_ALANLARI).eq("id", id).maybeSingle();
+  const { data, error } = await supabase
+    .from("properties")
+    .select(`${TASINMAZ_ALANLARI}, gecmis:predictions(${TAHMIN_ALANLARI})`)
+    .eq("id", id)
+    .order("created_at", { referencedTable: "gecmis", ascending: false })
+    .limit(50, { referencedTable: "gecmis" })
+    .maybeSingle();
   if (error) throw new Error("Taşınmaz okunamadı.");
-  return data ? tasinmazCevir(data) : null;
+  if (!data) return null;
+  const r = data as Record<string, unknown>;
+  return { t: tasinmazCevir(r), gecmis: ((r.gecmis as Record<string, unknown>[] | null) ?? []).map(tahminCevir) };
 }
 
+const konumOnbellegi = sureliOnbellek<KonumAdi>(60 * 60 * 1000);
+const turOnbellegi = sureliOnbellek<Map<string, { ad: string; katUygulanir: boolean }>>(60 * 60 * 1000);
+
+/** Mahalle → mahalle/ilçe/il adları. Herkese açık veri: oturumsuz istemciyle okunur ve 1 saat bellekte tutulur. */
 export async function konumAdlari(mahalleIdleri: number[]): Promise<Map<number, KonumAdi>> {
   const m = new Map<number, KonumAdi>();
-  if (mahalleIdleri.length === 0) return m;
-  const supabase = await createClient();
-  const { data } = await supabase
+  const eksik: number[] = [];
+  for (const id of new Set(mahalleIdleri)) {
+    const k = konumOnbellegi.al(String(id));
+    if (k) m.set(id, k);
+    else eksik.push(id);
+  }
+  if (eksik.length === 0) return m;
+  const { data } = await genelIstemci()
     .from("v_neighborhoods_full")
     .select("neighborhood_id, neighborhood_name, district_name, province_name")
-    .in("neighborhood_id", [...new Set(mahalleIdleri)]);
-  for (const r of (data ?? []) as KonumAdi[]) m.set(r.neighborhood_id, r);
-  return m;
-}
-
-export async function turAdlari(): Promise<Map<string, { ad: string; katUygulanir: boolean }>> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("property_types")
-    .select("code, name_tr, floor_applicable, sort_order")
-    .eq("is_active", true)
-    .order("sort_order");
-  return new Map((data ?? []).map((r) => [r.code as string, { ad: r.name_tr as string, katUygulanir: r.floor_applicable as boolean }]));
-}
-
-export type TahminOzeti = { son: TahminSatiri; onceki: TahminSatiri | null; sayi: number };
-
-/** Her taşınmaz için son öneri, bir önceki öneri ve toplam öneri sayısı (panel kartı için). */
-export async function tahminOzetleri(tasinmazIdleri: string[]): Promise<Map<string, TahminOzeti>> {
-  const m = new Map<string, TahminOzeti>();
-  if (tasinmazIdleri.length === 0) return m;
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("predictions")
-    .select(TAHMIN_ALANLARI)
-    .in("property_id", tasinmazIdleri)
-    .order("created_at", { ascending: false })
-    .limit(1000);
-  for (const r of (data ?? []).map(tahminCevir)) {
-    if (!r.property_id) continue;
-    const o = m.get(r.property_id);
-    if (!o) m.set(r.property_id, { son: r, onceki: null, sayi: 1 });
-    else {
-      o.sayi += 1;
-      o.onceki ??= r;
-    }
+    .in("neighborhood_id", eksik);
+  for (const r of (data ?? []) as KonumAdi[]) {
+    m.set(r.neighborhood_id, r);
+    konumOnbellegi.koy(String(r.neighborhood_id), r);
   }
   return m;
 }
 
-/** Tek bir önerinin ayrıntısı (katkılarla). Önerinin bu taşınmaza ait olduğu da denetlenir; yetkiyi RLS belirler. */
+/** Taşınmaz türleri (herkese açık, nadiren değişir) → 1 saat bellekte. */
+export async function turAdlari(): Promise<Map<string, { ad: string; katUygulanir: boolean }>> {
+  const k = turOnbellegi.al("hepsi");
+  if (k) return k;
+  const { data, error } = await genelIstemci()
+    .from("property_types")
+    .select("code, name_tr, floor_applicable, sort_order")
+    .eq("is_active", true)
+    .order("sort_order");
+  const m = new Map((data ?? []).map((r) => [r.code as string, { ad: r.name_tr as string, katUygulanir: r.floor_applicable as boolean }]));
+  if (!error && m.size > 0) turOnbellegi.koy("hepsi", m); // hata/boş sonuç önbelleğe alınmaz
+  return m;
+}
+
+/** Tek bir önerinin ayrıntısı (katkılar ve model adıyla) tek sorguda. Önerinin bu taşınmaza ait olduğu da denetlenir;
+ *  yetkiyi RLS belirler. model_versions'ı kullanıcı yalnızca AKTİF sürüm için okuyabilir → eski sürümde null. */
 export async function tahminDetayi(tahminId: string, tasinmazId: string): Promise<Tahmin | null> {
   if (!UUID.test(tahminId)) return null;
   const supabase = await createClient();
   const { data: p } = await supabase
     .from("predictions")
-    .select(`${TAHMIN_ALANLARI}, baseline_price, missing_fields, imputed_fields`)
+    .select(
+      `${TAHMIN_ALANLARI}, baseline_price, missing_fields, imputed_fields,
+       katkilar:prediction_contributions(feature_name, feature_value_text, feature_value_num, is_imputed, contribution, contribution_try),
+       model:model_versions(name, version, training_row_count, trained_at)`,
+    )
     .eq("id", tahminId)
     .eq("property_id", tasinmazId)
     .maybeSingle();
   if (!p) return null;
-  const [{ data: katkilar }, { data: model }] = await Promise.all([
-    supabase
-      .from("prediction_contributions")
-      .select("feature_name, feature_value_text, feature_value_num, is_imputed, contribution, contribution_try")
-      .eq("prediction_id", tahminId),
-    supabase
-      .from("model_versions") // RLS: yalnızca aktif sürüm okunabilir → eski sürümde null
-      .select("name, version, training_row_count, trained_at")
-      .eq("id", p.model_version_id as string)
-      .maybeSingle(),
-  ]);
-  return kayittanTahmin(p as unknown as TahminKaydi, (katkilar ?? []) as KatkiKaydi[], (model as ModelBilgisi | null) ?? null);
+  const r = p as unknown as TahminKaydi & { katkilar: KatkiKaydi[] | null; model: ModelBilgisi | null };
+  return kayittanTahmin(r, r.katkilar ?? [], r.model ?? null);
 }
 
 /** Kullanıcının verdiği adı kaydeder (boş = ad yok). Yetki: properties_update RLS (yalnızca sahibi). */
@@ -165,19 +179,8 @@ export async function basligiKaydet(tasinmazId: string, baslik: string | null): 
   return !error && (count ?? 0) > 0;
 }
 
-export async function tahminGecmisi(tasinmazId: string): Promise<TahminSatiri[]> {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("predictions")
-    .select(TAHMIN_ALANLARI)
-    .eq("property_id", tasinmazId)
-    .order("created_at", { ascending: false })
-    .limit(50);
-  return (data ?? []).map(tahminCevir);
-}
-
 /** Kayıtta girilen telefon, DB tetikleyicisi yalnızca ad soyadı aktardığı için profile burada yazılır (bir kez). */
-export async function telefonuProfileAktar(kullanici: User): Promise<void> {
+export async function telefonuProfileAktar(kullanici: OturumKullanicisi): Promise<void> {
   const tel = kullanici.user_metadata?.phone;
   if (typeof tel !== "string" || !TELEFON_DESENI.test(tel)) return;
   const supabase = await createClient();

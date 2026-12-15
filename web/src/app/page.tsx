@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { oturumKullanicisi } from "@/lib/oturum";
+import { Bildirim } from "@/components/Alan";
 
 const ADIMLAR = [
   ["Hesap oluşturun", "E-posta ve telefonunuzla birkaç saniyede kayıt olun."],
@@ -7,10 +8,13 @@ const ADIMLAR = [
   ["Fiyat aralığını görün", "Hesaplayıcımız benzer ilanlara bakarak bir fiyat aralığı ve bu fiyatı neyin etkilediğini gösterir."],
 ] as const;
 
-export default async function AnaSayfa() {
-  const kullanici = await oturumKullanicisi();
+export default async function AnaSayfa({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const [kullanici, q] = await Promise.all([oturumKullanicisi(), searchParams]);
   return (
     <div className="space-y-10">
+      {q.hesap === "silindi" && !kullanici && (
+        <Bildirim tur="bilgi">Hesabınız ve tüm verileriniz silindi. Bizi denediğiniz için teşekkürler.</Bildirim>
+      )}
       <section className="space-y-4 py-6">
         <h1 className="max-w-2xl text-3xl font-bold leading-tight sm:text-4xl">
           Evinizi satmadan önce <span className="text-marka-700">doğru fiyatı</span> öğrenin.

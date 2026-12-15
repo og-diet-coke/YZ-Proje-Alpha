@@ -27,6 +27,7 @@ export default function Kvkk() {
           <li><strong>İletişim:</strong> e-posta adresi, telefon numarası.</li>
           <li><strong>Taşınmaz bilgileri:</strong> il, ilçe, mahalle, taşınmaz türü, alan, bina yaşı, kat bilgileri.</li>
           <li><strong>İşlem kayıtları:</strong> size verilen fiyat önerileri ve tarihleri.</li>
+          <li><strong>Geri bildirim:</strong> isteğe bağlı geri bildirim formunu doldurursanız verdiğiniz yanıtlar.</li>
           <li><strong>İşlem güvenliği:</strong> şifreniz (yalnızca geri döndürülemez biçimde özetlenmiş olarak), oturum bilgileri ve
             altyapı sağlayıcılarının tuttuğu teknik kayıtlar (ör. IP adresi, erişim zamanı).</li>
         </ul>
@@ -38,13 +39,15 @@ export default function Kvkk() {
           <li>Hesabınızın oluşturulması, giriş ve şifre sıfırlama işlemlerinin yürütülmesi,</li>
           <li>girdiğiniz taşınmaz için fiyat önerisi hesaplanması ve önceki önerilerinizin size gösterilmesi,</li>
           <li>hizmetin güvenliğinin sağlanması ve kötüye kullanımın önlenmesi,</li>
+          <li>isteğe bağlı geri bildirim formunu doldurmanız hâlinde yanıtlarınızın hataların giderilmesi ve hizmetin
+            geliştirilmesi için değerlendirilmesi,</li>
           <li>yalnızca ayrıca izin vermeniz hâlinde: taşınmaz bilgilerinizin, adınız ve iletişim bilgileriniz ayrılarak
             fiyat tahmin modelinin geliştirilmesinde kullanılması.</li>
         </ul>
       </Bolum>
 
       <Bolum baslik="4. Hukuki sebepler ve toplama yöntemi">
-        Verileriniz, kayıt ve taşınmaz formlarını doldurmanız yoluyla elektronik ortamda toplanır. Hesap, fiyat önerisi ve
+        Verileriniz, kayıt, taşınmaz ve geri bildirim formlarını doldurmanız yoluyla elektronik ortamda toplanır. Hesap, fiyat önerisi ve
         güvenlik amaçlı işlemeler KVKK md. 5/2-(c) (bir sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması) ve
         md. 5/2-(f) (temel hak ve özgürlüklerinize zarar vermemek kaydıyla meşru menfaat) hukuki sebeplerine; model
         geliştirme amaçlı kullanım ise md. 5/1 uyarınca <strong>açık rızanıza</strong> dayanır. Açık rıza vermemeniz
@@ -59,9 +62,10 @@ export default function Kvkk() {
       </Bolum>
 
       <Bolum baslik="6. Saklama süresi">
-        Verileriniz hesabınız açık kaldığı sürece saklanır. Bir taşınmazı sildiğinizde ona bağlı kaydınız silinir. Hesabınızın
-        silinmesini istediğinizde kimlik ve iletişim bilgileriniz silinir; taşınmaz ve fiyat önerisi kayıtları sizinle
-        ilişkilendirilemeyecek biçimde (anonim) kalabilir.
+        Verileriniz hesabınız açık kaldığı sürece saklanır. Bir taşınmazı sildiğinizde taşınmaz kaydı silinir.
+        <strong> Hesabım</strong> sayfasından hesabınızı sildiğinizde hesabınız, kimlik ve iletişim bilgileriniz,
+        taşınmazlarınız, fiyat önerileriniz ve geri bildirim yanıtlarınız kalıcı olarak silinir. Altyapı sağlayıcılarının
+        yedeklerinde sınırlı bir süre daha bulunabilir ve bu süre sonunda kendiliğinden silinir.
       </Bolum>
 
       <Bolum baslik="7. Haklarınız (KVKK md. 11)">

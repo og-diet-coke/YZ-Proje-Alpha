@@ -125,3 +125,21 @@ Ekran görüntüsünden çıkan düzeltmeler:
 - **Taşınmaz adı:** formda isteğe bağlı "Taşınmaza bir ad verin" (≤80 karakter); sayfada "Ad ver / Adı değiştir" (boş kaydedilirse ad kalkar). Ad yoksa başlık "Mahalle · Tür" (ör. "Alacamescit Mahallesi · Daire") + altında özellik özeti. DB: `properties.title` (veri tabanı rolü, migration `20261214222659`).
 - **Hata (bulundu, düzeltildi):** kayıtlı öneri artık sunucuda çiziliyor → `Intl` "compact" biçimi Node'da "₺3,20 Mn", tarayıcıda "₺3,2 Mn" verdi (hidrasyon uyuşmazlığı). `formatTLKisa` elle kısaltıyor (B / Mn / Mr); tarihler sunucuda biçimlenip istemci bileşenine metin olarak geçiyor.
 - **Denendi:** testler 14/14 (+ biçim testleri), tip denetimi, derleme; sahte veriyle geçici önizleme sayfasında 1280 px ve 390 px ekran görüntüleri (kart, başlık düzenleme, geçmiş, şifre göster); önizleme sayfası silindi. **Denenmedi:** gerçek Supabase'e karşı (kullanıcıda).
+
+### 5.5 2026-12-15 — Yayın sonrası: hız, bilgi düzenleme, hesap silme, geri bildirim anketi
+
+Yayın (Render + Vercel, Singapur) kullanıcı tarafından yapıldı; kayıt, şifre yenileme ve telefon arayüzü yayında denendi (çalışıyor). Kullanıcı kararı: önce hız, ardından taşınmaz bilgisi düzenleme ve hesap silme; sonra site arkadaşlara açılacak. Kullanıcı önerisi: isteğe bağlı geri bildirim anketi.
+
+- **Hız (ölçülmedi, gidiş-dönüş sayısı azaltıldı):**
+  - Oturum: `getUser()` (her sayfada Auth sunucusuna istek; proxy + sayfa = 2 kez) → `getClaims()` (imza JWKS ile yerelde doğrulanır; proje simetrik anahtar kullanıyorsa kütüphane kendiliğinden `getUser()`'a döner). Asıl yetki RLS'te değişmedi.
+  - Taşınmaz sayfası: 4 ardışık sorgu → 2 tur (taşınmaz + geçmiş tek sorguda gömülü; konum + seçili önerinin ayrıntısı/katkılar/model tek sorguda, paralel).
+  - Panel: taşınmazlar + son iki öneri + öneri sayısı tek sorguda (`predictions(count)`); telefon aktarımı paralel.
+  - Türler ve konum adları herkese açık veri → oturumsuz istemciyle okunup sunucu belleğinde 1 saat tutulur (`lib/supabase/genel.ts`).
+  - `loading.tsx` iskeletleri (panel, taşınmaz): tıklayınca boş ekran yerine anında yer tutucu.
+  - **Varsayıldı:** gömülü sorgular (`son:predictions(...)`, `toplam:predictions(count)`) gerçek Supabase'te denenmedi (bu ortamdan ulaşılamıyor) → kullanıcı yerelde deneyecek, sonra `main`.
+  - Sonraya: Hesaplayıcı'da bağlantı havuzu (her tahminde yeni DB bağlantısı açılıyor), Supabase'i Frankfurt'a taşıma.
+- **Bilgi düzenleme:** `/tasinmaz/[id]/duzenle` (aynı form, değerler dolu, konum zinciri seçili gelir). Kaydedince sayfa kendiliğinden yeni öneri ister; bilgiler değişmediyse Hesaplayıcı yeni kayıt açmaz. `attributes` içindeki başka anahtarlar korunur.
+- **Hesap silme:** `/hesap` (bilgilerim, şifre değiştir, geri bildirim, hesabı sil). Onay: e-postayı yazmak + kutu. DB: `public.delete_own_account()` (veri tabanı rolü). Taşınmazlar, öneriler, geri bildirimler ve hesap kalıcı silinir → KVKK metni (bölüm 6) buna göre güncellendi, sürüm `2026-12-15`.
+- **Geri bildirim anketi:** `/geri-bildirim` (11 soru, hepsi isteğe bağlı: memnuniyet, hız, yavaş yerler, fiyat makul mü, açıklama anlaşılır mı, hatalar, istenen özellikler, görünüm özelleştirme, cihaz, diğer). Bağlantılar: panel şeridi, alt bilgi, Hesabım. Yanıtlar `public.feedback` (yalnızca yönetici okur; Supabase → Table Editor → feedback). Soru seti `lib/geri-bildirim.ts` (`FORM_SURUMU`).
+- **Yol haritası (kullanıcı fikri, sonraki sürümler):** kiralık fiyat önerisi; ev almak/kiralamak isteyenler için modül (bölgedeki fiyatların değişimi, ilanlara göz atma, ev sahibiyle iletişim → alım/kiralama). Bu, bölüm 1.2'deki ilan aşamasıyla birleşir; mesajlaşma ve iletişim bilgisi paylaşımı KVKK açısından ayrı açık rıza ve kötüye kullanım önlemi gerektirir. Anketteki "istenen özellikler" sorusu önceliği belirlemek için.
+- **Denendi:** tip denetimi, testler 16/16 (+ anket doğrulaması), derleme; DB'de (geri alınan işlemle) `delete_own_account` yetkileri (anon çalıştıramaz, authenticated çalıştırır, oturumsuz hata verir), feedback yetkileri (anon ekleyemez, `user_id` istemciden yazılamaz, yönetici olmayan okuyamaz); 390 px ekran görüntüsü (formlar, iskeletler, menü). **Denenmedi:** gerçek silme ve anket gönderimi (kullanıcıda).

@@ -44,6 +44,9 @@ npm run dev                   # http://localhost:3000
 | `/panel` | Kullanıcının taşınmazları: taşınmaz başına tek kart (ad, özellik özeti, son öneri, öneri sayısı ve önceki öneriye göre değişim) | Giriş gerekli |
 | `/tasinmaz/yeni` | Taşınmaz formu (il → ilçe → mahalle zinciri DB'den) | Giriş gerekli |
 | `/tasinmaz/[id]` | Kayıtlı fiyat önerisi ayrıntılarıyla (aralık, katkılar, uyarılar), "aynı bilgilerle yeniden öner", tıklanabilir öneri geçmişi (`?tahmin=<kimlik>`), ad verme, girilen bilgiler, silme | Sahibi |
+| `/tasinmaz/[id]/duzenle` | Taşınmaz bilgilerini düzenleme; kaydedince yeni öneri istenir | Sahibi |
+| `/hesap` | Bilgilerim, şifre değiştirme bağlantısı, hesabı ve tüm verileri silme | Giriş gerekli |
+| `/geri-bildirim` | İsteğe bağlı anket (yanıtlar `public.feedback`, yalnızca yönetici okur) | Giriş gerekli |
 | `/api/isit` | Render'da uyuyan Hesaplayıcı'yı önceden uyandırır | Giriş gerekli |
 
 ## Akış ve sorumluluklar
@@ -63,9 +66,10 @@ Tarayıcı ──(çerezli oturum)──▶ Next.js sunucusu ──(kullanıcın
 ## Bilinen sınırlar (alpha)
 
 - E-postalar (kayıt onayı, şifre yenileme) Supabase'e tanımlı özel SMTP ile gider (alpha: projeye özel Gmail hesabı; günlük gönderim sınırı vardır).
-- Profil düzenleme ve "hesabımı sil" yok (silme talebi aydınlatma metnindeki e-postayla; DB rolünden RPC istendi).
+- Profil (ad, telefon) düzenleme yok; hesap silme `/hesap`'ta.
 - Aydınlatma metni ders projesi için hazırlandı; ticari kullanımda hukuki inceleme gerekir.
 - E-posta şablonlarının Türkçe hâlleri: `docs/web/eposta-sablonlari/` (Supabase paneline yapıştırılır).
-- Taşınmaz bilgileri kayıttan sonra düzenlenemiyor (yalnızca ad); bilgiler ve model değişmediyse yeniden öneri yeni kayıt açmaz.
+- Bilgiler ve model değişmediyse yeniden öneri yeni kayıt açmaz.
+- Hız: oturum imzası yerelde doğrulanır (`getClaims`), sayfa başına 2 veri tabanı turu, türler/konum adları sunucu belleğinde 1 saat.
 - Yayın adımları: [`docs/yayin-rehberi.md`](../docs/yayin-rehberi.md).
 - Uçtan uca deneme kullanıcının makinesinde gerçek Supabase'e karşı yapılıyor; geliştirme ortamından yapılamaz. Bkz. `docs/web/konusma-ozeti.md` bölüm 5.

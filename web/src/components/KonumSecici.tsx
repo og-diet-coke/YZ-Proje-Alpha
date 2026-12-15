@@ -7,7 +7,11 @@ type Secenek = { id: number; name: string };
 
 /** İl → ilçe → mahalle zinciri. Konum verisi veri tabanındaki sabit tablolardan (herkese açık, salt okunur) okunur.
  *  Sunucuya yalnızca mahalle kimliği yeterli; il/ilçe DB tetikleyicisiyle türetilir. */
-export function KonumSecici({ hatalar }: { hatalar: Record<string, string | undefined> }) {
+export type KonumBaslangici = { il: number; ilce: number; mahalle: number };
+
+export function KonumSecici({
+  hatalar, baslangic,
+}: { hatalar: Record<string, string | undefined>; baslangic?: KonumBaslangici }) {
   const [iller, setIller] = useState<Secenek[]>([]);
   const [ilceler, setIlceler] = useState<Secenek[]>([]);
   const [mahalleler, setMahalleler] = useState<Secenek[]>([]);
@@ -18,15 +22,25 @@ export function KonumSecici({ hatalar }: { hatalar: Record<string, string | unde
   const [hata, setHata] = useState<string | null>(null);
 
   useEffect(() => {
-    createClient()
-      .from("provinces")
-      .select("id, name")
-      .order("plate_code")
-      .then(({ data, error }) => {
-        if (error) setHata("İller yüklenemedi. Sayfayı yenileyin.");
-        setIller((data as Secenek[]) ?? []);
-        setYukleniyor(null);
-      });
+    const db = createClient();
+    // Düzenlemede üç liste birlikte yüklenir ve kayıtlı konum seçili gelir.
+    Promise.all([
+      db.from("provinces").select("id, name").order("plate_code"),
+      baslangic ? db.from("districts").select("id, name").eq("province_id", baslangic.il).order("name") : null,
+      baslangic ? db.from("neighborhoods").select("id, name").eq("district_id", baslangic.ilce).order("name") : null,
+    ]).then(([p, d, n]) => {
+      if (p.error || d?.error || n?.error) setHata("Konum listeleri yüklenemedi. Sayfayı yenileyin.");
+      setIller((p.data as Secenek[]) ?? []);
+      if (baslangic && d && n) {
+        setIlceler(sirala((d.data as Secenek[]) ?? []));
+        setMahalleler(sirala((n.data as Secenek[]) ?? []));
+        setIl(String(baslangic.il));
+        setIlce(String(baslangic.ilce));
+        setMahalle(String(baslangic.mahalle));
+      }
+      setYukleniyor(null);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function ilSec(v: string) {

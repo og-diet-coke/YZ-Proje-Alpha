@@ -32,6 +32,8 @@ Bu belge diğer rollerin dosyalarını değiştirmez; istekler burada toplanır,
 - **Onay kayıtları:** web şimdilik `auth.users.raw_user_meta_data` içine yazıyor: `kvkk_aydinlatma {surum, zaman}`, `model_egitimi_izni {surum, zaman} | null`. Meta veri kullanıcı tarafından değiştirilebilir olduğundan kalıcı kayıt için `profiles`'a sütun (ör. `kvkk_version`, `kvkk_accepted_at`, `training_consent_at`) ve kayıt tetikleyicisinde aktarım önerilir; web yazacak yere geçer.
 - **Model eğitimi:** kullanıcı taşınmazları eğitime alınacaksa yalnızca `training_consent_at` dolu olanlar, kimlik bilgisi olmadan.
 - **Hesabımı sil:** kullanıcının kendi hesabını silebilmesi için `security definer` bir RPC (yalnızca `auth.uid()` için `auth.users` satırını siler; taşınmazlar `owner_id = null` ile anonim kalır) — web düğmeyi ekler.
+  - **Yapıldı (2026-12-15):** `public.delete_own_account()`; karar değişti → taşınmazlar ve tahminler de **silinir** (bkz. `docs/veritabani/not-defteri.md`). Web: `/hesap`.
+- **Geri bildirim anketi (2026-12-15) — yapıldı:** `public.feedback` (yalnızca yönetici okur). Web: `/geri-bildirim`.
 
 ### 1.4 İleriye dönük (ilk sürümde değil)
 - İlanda "önerilen aralık kabul edildi mi / istenen fiyat aralığın ne kadar üstünde" bilgisi ve buna göre sıralama puanı — bkz. `konusma-ozeti.md` bölüm 1.2.

@@ -51,3 +51,12 @@ Biçim: **Karar / Değişiklik / Gözlem / Açık**, ardından neden ve etkilene
 - **Karar:** `attributes` yerine ayrı sütun — ad serbest metin, kişisel bilgi içerebilir; `attributes` ileride model özelliği olabilecek alanlar için. Eğitim görünümleri sütunu içermez (görünümler `*` açılımını oluşturulduğu anda dondurur).
 - **Doğrulandı (salt-okunur):** sütun `text`; kısıt tanımı beklenen; `v_training_dataset` / `v_listing_features` içinde `title` yok; dolu satır 0.
 - **Etki (Web):** taşınmaz formu ve sayfası adı yazar/düzenler (mevcut `properties_update` RLS). **Etki (Hesaplayıcı):** yok (`PROPERTY_SQL` sütunları açıkça seçer).
+
+## 2026-12-15 — `feedback` tablosu ve `delete_own_account()` (web isteği)
+- **Değişiklik:** iki migration uzak projeye uygulandı (MCP): `20261215142417_feedback`, `20261215142445_delete_own_account`. Yalnızca ekleme.
+- **feedback:** isteğe bağlı anket yanıtları (`answers jsonb`, ≤10 KB; `form_version`). `user_id` varsayılanı `auth.uid()`; istemciye yalnızca `form_version, answers` sütunlarında INSERT yetkisi → başkası adına yazılamaz. RLS: ekleme kendi adına, okuma yalnızca yönetici (`app_private.is_admin()`). anon: yetki yok. `profiles` silinince cascade.
+- **delete_own_account():** security definer, `search_path = ''`, yalnızca `auth.uid()`. Sırayla: kullanıcının istediği ve kullanıcının taşınmazlarına ait tahminler (katkılar cascade) → kullanıcının taşınmazları (ilanlar cascade) → `auth.users` (profiles → feedback cascade; diğer başvurular SET NULL). `predictions` append-only koruması yalnızca UPDATE'te ve yalnızca içerik sütunlarında → silme ve `property_id`/`requested_by` boşaltma engellenmez. Yetki: anon ve public'ten geri alındı, yalnızca authenticated.
+- **Karar:** önceki talimattaki "taşınmazlar `owner_id = null` ile anonim kalsın" yerine **silme**: tahmin girdisi ve konum/özellik bileşimi kişiyi belirlenebilir kılabilir; kullanıcı verisi henüz eğitimde kullanılmıyor.
+- **Doğrulandı (geri alınan işlemde, kalıcı veri yazılmadı):** `postgres` rolünün `auth.users` üzerinde DELETE yetkisi var; fonksiyon authenticated olarak var olmayan bir kimlikle hatasız çalıştı (silinecek satır yok); anon çalıştıramıyor; feedback'e anon ekleyemiyor, `user_id` sütununa yetki yok, yönetici olmayan 0 satır görüyor.
+- **Linter notu:** `public` şemadaki security definer fonksiyon authenticated'a açık (0029 uyarısı beklenir) — kasıtlı: kullanıcının çağırması gereken RPC, gövdesi yalnızca `auth.uid()`'e dokunuyor.
+- **Etki (Hesaplayıcı):** yok.

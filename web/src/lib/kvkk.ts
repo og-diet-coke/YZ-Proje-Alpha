@@ -1,5 +1,5 @@
 /** Aydınlatma metninin sürümü. Metin değişince güncellenir; kayıtta kullanıcının onayladığı sürüm saklanır. */
-export const KVKK_SURUM = "2026-12-13";
+export const KVKK_SURUM = "2026-12-15";
 
 /** Veri sorumlusu bilgileri depoda DEĞİL, ortam değişkeninde (depo herkese açık; kişisel bilgi konmaz). */
 export function veriSorumlusu() {

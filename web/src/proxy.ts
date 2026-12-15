@@ -4,7 +4,7 @@ import { YENILEME_CEREZI, YENILEME_SAYFASI, yenilemedeIzinli } from "./lib/sifre
 
 /** Her istekte Supabase oturumunu yeniler; korumalı sayfalara oturumsuz erişimi girişe yönlendirir.
  *  Not: bu yalnızca kullanıcı deneyimi içindir — asıl yetki veri tabanındaki RLS'tedir. */
-const KORUMALI = ["/panel", "/tasinmaz"];
+const KORUMALI = ["/panel", "/tasinmaz", "/hesap", "/geri-bildirim"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -25,8 +25,10 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // getUser() sunucuya sorar (JWT'yi doğrular); getSession()'a güvenilmez.
-  const { data: { user } } = await supabase.auth.getUser();
+  // getClaims(): süresi dolmak üzereyse oturumu yeniler (çerezleri yazar) ve belirtecin imzasını yerel olarak
+  // doğrular (JWKS önbellekli) → her istekte Auth sunucusuna gidiş-dönüş yok. getSession()'a tek başına güvenilmez.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? { id: data.claims.sub } : null;
   const path = request.nextUrl.pathname;
   // Şifre yenileme bağlantısıyla açılmış oturum: yeni şifre belirlenmeden başka sayfaya geçilmez.
   if (user && request.cookies.get(YENILEME_CEREZI) && !yenilemedeIzinli(path)) {

@@ -10,7 +10,7 @@ import { formatSayi, formatTarih, formatYuzde } from "@/lib/format";
 import { kullaniciGerekli } from "@/lib/oturum";
 import { degisimYuzdesi } from "@/lib/tahmin-kaydi";
 import { ozellikOzeti, tasinmazBasligi } from "@/lib/tasinmaz-ozeti";
-import { konumAdlari, tahminDetayi, tahminGecmisi, tasinmazGetir, turAdlari } from "@/lib/veri";
+import { konumAdlari, tahminDetayi, tasinmazGetir, turAdlari } from "@/lib/veri";
 
 export const metadata: Metadata = { title: "Taşınmaz" };
 
@@ -26,15 +26,20 @@ export default async function TasinmazSayfasi({
   const q = await searchParams;
   await kullaniciGerekli(`/tasinmaz/${id}`);
 
-  const t = await tasinmazGetir(id); // RLS: başkasının taşınmazı → null
-  if (!t) notFound();
-  const [konumlar, turler, gecmis] = await Promise.all([konumAdlari([t.neighborhood_id]), turAdlari(), tahminGecmisi(t.id)]);
-  const k = konumlar.get(t.neighborhood_id);
+  // 1. tur: taşınmaz + öneri geçmişi (tek sorgu) ve türler (bellekten) paralel.
+  const [kayit, turler] = await Promise.all([tasinmazGetir(id), turAdlari()]); // RLS: başkasının taşınmazı → null
+  if (!kayit) notFound();
+  const { t, gecmis } = kayit;
   const tur = turler.get(t.property_type_code ?? "");
 
   // Gösterilecek öneri: adresteki ?tahmin= (bu taşınmazın geçmişindeyse), yoksa en sonuncusu.
   const seciliId = gecmis.find((p) => p.id === q.tahmin)?.id ?? gecmis[0]?.id ?? null;
-  const secili = seciliId ? await tahminDetayi(seciliId, t.id) : null;
+  // 2. tur: konum adı (çoğunlukla bellekten) ve seçili önerinin ayrıntısı (tek sorgu) paralel.
+  const [konumlar, secili] = await Promise.all([
+    konumAdlari([t.neighborhood_id]),
+    seciliId ? tahminDetayi(seciliId, t.id) : Promise.resolve(null),
+  ]);
+  const k = konumlar.get(t.neighborhood_id);
   const seciliSatir = gecmis.find((p) => p.id === seciliId) ?? null;
   const sonOneriMi = seciliId === null || seciliId === gecmis[0]?.id;
 
@@ -69,6 +74,7 @@ export default async function TasinmazSayfasi({
         {ozet && <p className="text-sm text-stone-500">{ozet}</p>}
       </div>
 
+      {q.guncellendi && <Bildirim tur="basari">Bilgiler güncellendi. Yeni bilgilerle fiyat önerisi hesaplanıyor…</Bildirim>}
       {q.yeni && <Bildirim tur="basari">Taşınmaz kaydedildi. Fiyat önerisi hesaplanıyor; ilk hesaplama bir dakikaya kadar sürebilir.</Bildirim>}
       {yeniKayit && (
         <Bildirim tur="basari">
@@ -83,7 +89,7 @@ export default async function TasinmazSayfasi({
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <TahminPaneli
           propertyId={t.id}
-          otomatik={Boolean(q.yeni) && gecmis.length === 0}
+          otomatik={(Boolean(q.yeni) && gecmis.length === 0) || Boolean(q.guncellendi)}
           adlar={{ mahalle: k?.neighborhood_name, ilce: k?.district_name, tur: tur?.ad }}
           kayitli={secili}
           kayitliTarih={seciliSatir ? formatTarih(seciliSatir.created_at) : null}
@@ -95,7 +101,10 @@ export default async function TasinmazSayfasi({
           <OneriGecmisi tasinmazId={t.id} gecmis={gecmis} seciliId={seciliId} />
 
           <section className="kart">
-            <h2 className="mb-3 font-semibold">Girilen bilgiler</h2>
+            <div className="mb-3 flex items-baseline justify-between gap-2">
+              <h2 className="font-semibold">Girilen bilgiler</h2>
+              <Link href={`/tasinmaz/${t.id}/duzenle`} className="text-sm text-marka-700 hover:underline">Düzenle</Link>
+            </div>
             <dl className="grid grid-cols-2 gap-y-2 text-sm">
               {ozellikler.map(([a, d]) => (
                 <div key={a} className="contents">
@@ -107,7 +116,10 @@ export default async function TasinmazSayfasi({
             {eksik.length > 0 && (
               <p className="mt-3 text-xs text-stone-500">Eksik: {eksik.join(", ")}. Hesaplayıcı bunları tahmin eder.</p>
             )}
-            <p className="mt-3 text-xs text-stone-500">Eklendi: {formatTarih(t.created_at)}</p>
+            <p className="mt-3 text-xs text-stone-500">
+              Eklendi: {formatTarih(t.created_at)}
+              {Date.parse(t.updated_at) - Date.parse(t.created_at) > 60_000 && <> · Son değişiklik: {formatTarih(t.updated_at)}</>}
+            </p>
           </section>
 
           <form action={tasinmazSil.bind(null, t.id)}>

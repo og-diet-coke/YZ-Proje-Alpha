@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { TasinmazFormu } from "./TasinmazFormu";
+import { tasinmazOlustur } from "./actions";
 import { kullaniciGerekli } from "@/lib/oturum";
 import { turAdlari } from "@/lib/veri";
 
@@ -14,7 +15,7 @@ export default async function YeniTasinmaz() {
         <h1 className="text-2xl font-bold">Yeni taşınmaz</h1>
         <p className="text-sm text-stone-600">Evinizin bilgilerini girin; kaydettikten sonra fiyat önerisi hesaplanır.</p>
       </div>
-      <TasinmazFormu turler={turler} />
+      <TasinmazFormu turler={turler} kaydet={tasinmazOlustur} />
     </div>
   );
 }
