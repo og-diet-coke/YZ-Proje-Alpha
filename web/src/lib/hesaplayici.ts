@@ -27,7 +27,12 @@ export async function tahminAl(propertyId: string, accessToken: string): Promise
   } catch {
     return { durum: "uyaniyor" };
   }
-  return yanitiCoz(res);
+  const sonuc = await yanitiCoz(res);
+  if (sonuc.durum !== "tamam") {
+    // Barındırma günlüğünde (Vercel → Logs) teşhis için; belirteç ve kişisel veri yazılmaz.
+    console.error(`[hesaplayici] ${res.status} ${new URL(taban).host} → ${sonuc.durum}${"kod" in sonuc && sonuc.kod ? ` (${sonuc.kod})` : ""}`);
+  }
+  return sonuc;
 }
 
 /** Sayfa açılınca servisi uyandırmak için (sonucu önemsiz). */

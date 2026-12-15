@@ -96,3 +96,12 @@ Bu yapılmazsa e-postadaki onay / şifre yenileme bağlantıları yerel adrese g
 6. Telefondan aynı adımların birkaçı.
 
 Sorun çıkarsa: Render → servis → **Logs**; Vercel → proje → **Logs** (ya da **Deployments → Build Logs**). Hata metnini sır içermeyecek şekilde paylaş.
+
+## Sorun giderme
+
+| Ekranda | Olası neden | Ne yapılır |
+|---|---|---|
+| "servis adresi hatalı görünüyor (kod: hesaplayici_adresi)" — eski sürümde yanlışlıkla "Bu taşınmaz bulunamadı ya da size ait değil" | Vercel'deki `HESAPLAYICI_URL` Render servisine gitmiyor (ad yanlış / Render ad sonuna ek getirmiş / sonuna `/health`, `/v1` gibi yol eklenmiş) | Render → servis sayfasının üstündeki adresi kopyala → Vercel → Settings → Environment Variables → `HESAPLAYICI_URL`'i yalnızca `https://<ad>.onrender.com` yap → Redeploy |
+| "Hesaplayıcı şu an uyanıyor" | Ücretsiz servis uykudaydı | 1 dk bekleyip tekrar dene |
+| "Oturumunuzun süresi dolmuş" sürekli | Render'daki `ALPHA_SUPABASE_URL` farklı projeyi gösteriyor | Supabase proje adresiyle aynı olmalı |
+| `db_unavailable` | Render'daki `ALPHA_DATABASE_URL` yanlış ya da şifre hatalı | Supabase → Connect → **Session pooler** dizesi |

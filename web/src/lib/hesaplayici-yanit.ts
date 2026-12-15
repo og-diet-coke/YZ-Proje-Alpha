@@ -14,7 +14,11 @@ export async function yanitiCoz(res: Response): Promise<TahminSonucu> {
     case 401:
       return { durum: "oturum" };
     case 404:
-      return { durum: "bulunamadi" };
+      // Yalnızca Hesaplayıcı'nın kendi "taşınmaz yok" yanıtı. Kodsuz 404 = yanlış adres
+      // (ör. HESAPLAYICI_URL'de yanlış Render adı ya da fazladan yol) → kullanıcıya "taşınmaz yok" denmez.
+      return detay?.code === "property_not_found"
+        ? { durum: "bulunamadi" }
+        : { durum: "hizmet_yok", kod: "hesaplayici_adresi" };
     case 422:
       return { durum: "gecersiz", hatalar: detay?.errors ?? [] };
     case 502:

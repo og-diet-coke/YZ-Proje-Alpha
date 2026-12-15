@@ -156,6 +156,13 @@ function SonucDurumu({ sonuc, adlar }: { sonuc: TahminSonucu; adlar: GorunenAdla
             Bu taşınmaz için şu an geçerli bir fiyat hesaplanamadı. Girdiğiniz değerleri kontrol edin; sorun sürerse bize bildirin.
           </Bildirim>
         );
+      if (sonuc.kod === "hesaplayici_adresi")
+        return (
+          <Bildirim tur="hata">
+            Hesaplayıcıya ulaşılamıyor: sunucudaki servis adresi hatalı görünüyor. Lütfen site yöneticisine bildirin.
+            <span className="ml-1 text-xs opacity-70">(kod: hesaplayici_adresi)</span>
+          </Bildirim>
+        );
       if (sonuc.kod === "db_rejected")
         return <Bildirim tur="hata">Fiyat hesaplandı ama kaydedilemedi. Lütfen biraz sonra tekrar deneyin.</Bildirim>;
       return (

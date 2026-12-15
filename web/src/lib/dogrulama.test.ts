@@ -63,6 +63,9 @@ const yanit = (status: number, govde: unknown) =>
 test("hesaplayıcı yanıtı → ekran durumu", async () => {
   assert.equal((await yanitiCoz(yanit(401, { detail: "x" }))).durum, "oturum");
   assert.equal((await yanitiCoz(yanit(404, { detail: { code: "property_not_found" } }))).durum, "bulunamadi");
+  // Kodsuz 404 (FastAPI "Not Found" ya da Render yönlendirme sayfası) = yanlış servis adresi, "taşınmaz yok" değil
+  assert.deepEqual(await yanitiCoz(yanit(404, { detail: "Not Found" })), { durum: "hizmet_yok", kod: "hesaplayici_adresi" });
+  assert.deepEqual(await yanitiCoz(new Response("Not Found", { status: 404 })), { durum: "hizmet_yok", kod: "hesaplayici_adresi" });
   assert.equal((await yanitiCoz(yanit(503, { detail: { code: "no_model" } }))).durum, "veri_toplaniyor");
   assert.deepEqual(await yanitiCoz(yanit(503, { detail: { code: "db_unavailable" } })), { durum: "hizmet_yok", kod: "db_unavailable" });
   assert.equal((await yanitiCoz(new Response("<html>", { status: 502 }))).durum, "uyaniyor");
