@@ -6,24 +6,138 @@
   --color-marka-600: #1f6f5f;
   --color-marka-700: #185a4d;
   --color-marka-800: #12463c;
+  /* Tema renkleri: kart/girdi yüzeyi ve marka zemini üzerindeki yazı (temalar aşağıda değiştirir). */
+  --color-yuzey: #ffffff;
+  --color-marka-ust: #ffffff;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-html { color-scheme: light; }
-body { background: #f7f8f7; color: #1c2321; }
+/* ---- Görünüm (src/lib/gorunum.ts): <html data-tema=".." data-yazi=".."> sunucuda çerezden yazılır ---- */
+:root {
+  --zemin: #f7f8f7;
+  --metin: #1c2321;
+  color-scheme: light;
+}
+html[data-yazi="buyuk"] { font-size: 112.5%; }
+html[data-yazi="cok-buyuk"] { font-size: 125%; }
+
+body { background: var(--zemin); color: var(--metin); }
 
 /* Ortak form öğeleri */
 @layer components {
   .girdi {
-    @apply w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-marka-600 focus:ring-2 focus:ring-marka-100 disabled:bg-stone-100 disabled:text-stone-400;
+    @apply w-full rounded-md border border-stone-300 bg-yuzey px-3 py-2 text-sm outline-none focus:border-marka-600 focus:ring-2 focus:ring-marka-100 disabled:bg-stone-100 disabled:text-stone-400;
   }
   .etiket { @apply mb-1 block text-sm font-medium text-stone-700; }
   .dugme {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-marka-600 px-4 py-2 text-sm font-semibold text-white hover:bg-marka-700 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-marka-600 px-4 py-2 text-sm font-semibold text-marka-ust hover:bg-marka-700 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .dugme-ikincil {
-    @apply inline-flex items-center justify-center rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50;
+    @apply inline-flex items-center justify-center rounded-md border border-stone-300 bg-yuzey px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50;
   }
-  .kart { @apply rounded-lg border border-stone-200 bg-white p-5 shadow-sm; }
+  .dugme-tehlike {
+    @apply inline-flex items-center justify-center rounded-md bg-[#be123c] px-4 py-2 text-sm font-semibold text-white hover:bg-[#9f1239] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .kart { @apply rounded-lg border border-stone-200 bg-yuzey p-5 shadow-sm; }
   .hata { @apply mt-1 text-sm text-red-700; }
+}
+
+/* ================================ KARANLIK ================================
+ * Tailwind 4 yardımcı sınıfları renkleri CSS değişkeninden okur → bileşenlere dokunmadan paleti çeviriyoruz:
+ * açık tonlar (50–300, zemin/kenar) koyulaşır, koyu tonlar (500–900, yazı) açılır.
+ * Aynı blok iki kez: "karanlik" seçiliyken ve "sistem" seçili + cihaz karanlık moddayken. Birini değiştirirsen ikisini de. */
+html[data-tema="karanlik"] {
+  color-scheme: dark;
+  --zemin: #141211;
+  --metin: #ece9e6;
+  --color-yuzey: #1f1c1a;
+  --color-marka-ust: #ffffff;
+  --color-stone-50: #26221f; --color-stone-100: #2b2724; --color-stone-200: #3a3532; --color-stone-300: #4d4743;
+  --color-stone-400: #7d7671; --color-stone-500: #a8a29e; --color-stone-600: #c4bfbb; --color-stone-700: #d6d3d1;
+  --color-stone-800: #e7e5e4; --color-stone-900: #f5f5f4;
+  --color-marka-50: #13302a; --color-marka-100: #1d4a40; --color-marka-600: #1f7f6c; --color-marka-700: #6cc9b3; --color-marka-800: #9adccb;
+  --color-rose-50: #3a1519; --color-rose-200: #6b2730; --color-rose-300: #85303c; --color-rose-700: #fda4af; --color-rose-800: #fecdd3; --color-rose-900: #ffe4e6;
+  --color-red-50: #3a1515; --color-red-200: #6b2626; --color-red-700: #fca5a5; --color-red-800: #fecaca;
+  --color-amber-50: #33270f; --color-amber-100: #4a3812; --color-amber-200: #6b5117; --color-amber-900: #fde68a;
+  --color-emerald-50: #0f2f24; --color-emerald-200: #1f5a45; --color-emerald-700: #6ee7b7; --color-emerald-900: #a7f3d0;
+  --color-sky-50: #0f2a3a; --color-sky-200: #1c4a63; --color-sky-900: #bae6fd;
+}
+html[data-tema="karanlik"] .dugme:hover:not(:disabled) { background: #1a6a5a; }
+html[data-tema="karanlik"] .kart { box-shadow: none; }
+
+@media (prefers-color-scheme: dark) {
+  html[data-tema="sistem"] {
+    color-scheme: dark;
+    --zemin: #141211;
+    --metin: #ece9e6;
+    --color-yuzey: #1f1c1a;
+    --color-marka-ust: #ffffff;
+    --color-stone-50: #26221f; --color-stone-100: #2b2724; --color-stone-200: #3a3532; --color-stone-300: #4d4743;
+    --color-stone-400: #7d7671; --color-stone-500: #a8a29e; --color-stone-600: #c4bfbb; --color-stone-700: #d6d3d1;
+    --color-stone-800: #e7e5e4; --color-stone-900: #f5f5f4;
+    --color-marka-50: #13302a; --color-marka-100: #1d4a40; --color-marka-600: #1f7f6c; --color-marka-700: #6cc9b3; --color-marka-800: #9adccb;
+    --color-rose-50: #3a1519; --color-rose-200: #6b2730; --color-rose-300: #85303c; --color-rose-700: #fda4af; --color-rose-800: #fecdd3; --color-rose-900: #ffe4e6;
+    --color-red-50: #3a1515; --color-red-200: #6b2626; --color-red-700: #fca5a5; --color-red-800: #fecaca;
+    --color-amber-50: #33270f; --color-amber-100: #4a3812; --color-amber-200: #6b5117; --color-amber-900: #fde68a;
+    --color-emerald-50: #0f2f24; --color-emerald-200: #1f5a45; --color-emerald-700: #6ee7b7; --color-emerald-900: #a7f3d0;
+    --color-sky-50: #0f2a3a; --color-sky-200: #1c4a63; --color-sky-900: #bae6fd;
+  }
+  html[data-tema="sistem"] .dugme:hover:not(:disabled) { background: #1a6a5a; }
+  html[data-tema="sistem"] .kart { box-shadow: none; }
+}
+
+/* ================================= RETRO ==================================
+ * 2000'lerin başı: Verdana/Tahoma, gri-bej masaüstü zemini, kabartmalı (bevel) kenarlar, mavi başlık çubuğu,
+ * altı çizili mavi bağlantılar, köşesiz kutular. Yalnızca görünüm; içerik ve düzen aynı. */
+html[data-tema="retro"] {
+  --zemin: #d4d0c8;
+  --metin: #000000;
+  --color-yuzey: #ffffff;
+  --color-marka-ust: #ffffff;
+  --color-marka-50: #e8eef9; --color-marka-100: #c6d5f0; --color-marka-600: #0a246a; --color-marka-700: #0000cc; --color-marka-800: #0a246a;
+  --color-stone-50: #f0efe9; --color-stone-100: #ece9d8; --color-stone-200: #c0bdb5; --color-stone-300: #a09d95;
+  --color-stone-500: #404040; --color-stone-600: #303030; --color-stone-700: #202020;
+  --font-sans: Verdana, Tahoma, Geneva, "DejaVu Sans", sans-serif;
+}
+html[data-tema="retro"] body {
+  font-family: Verdana, Tahoma, Geneva, "DejaVu Sans", sans-serif;
+  background-color: #d4d0c8;
+  background-image: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.18) 0 2px, transparent 2px 6px);
+}
+html[data-tema="retro"] *,
+html[data-tema="retro"] *::before,
+html[data-tema="retro"] *::after { border-radius: 0 !important; }
+html[data-tema="retro"] h1,
+html[data-tema="retro"] h2 { font-family: "Trebuchet MS", Verdana, sans-serif; color: #0a246a; }
+html[data-tema="retro"] .ust-bant {
+  background: linear-gradient(to bottom, #0a246a, #3a6ea5 85%, #a6caf0);
+  border-bottom: 2px solid #000;
+}
+html[data-tema="retro"] .ust-bant a:not(.dugme),
+html[data-tema="retro"] .ust-bant button { color: #ffffff !important; text-decoration: none; }
+html[data-tema="retro"] .ust-bant a:hover { text-decoration: underline; }
+html[data-tema="retro"] .ust-bant .logo { font-family: "Trebuchet MS", Verdana, sans-serif; font-style: italic; text-shadow: 2px 2px 0 #000; }
+html[data-tema="retro"] main a:not(.dugme):not(.dugme-ikincil) { color: #0000cc; text-decoration: underline; }
+html[data-tema="retro"] main a:not(.dugme):not(.dugme-ikincil):visited { color: #551a8b; }
+html[data-tema="retro"] .kart {
+  border: 2px solid; border-color: #ffffff #808080 #808080 #ffffff;
+  background: #ffffff; box-shadow: 1px 1px 0 #404040;
+}
+html[data-tema="retro"] .girdi {
+  border: 2px solid; border-color: #808080 #ffffff #ffffff #808080; background: #ffffff; box-shadow: none;
+}
+html[data-tema="retro"] .dugme,
+html[data-tema="retro"] .dugme-ikincil,
+html[data-tema="retro"] .dugme-tehlike {
+  background: linear-gradient(to bottom, #ffffff, #ece9d8 60%, #d6d2c2);
+  color: #000000 !important; font-weight: 400;
+  border: 1px solid #003c74; box-shadow: inset -1px -1px 0 #a0a0a0;
+}
+html[data-tema="retro"] .dugme:hover:not(:disabled),
+html[data-tema="retro"] .dugme-ikincil:hover,
+html[data-tema="retro"] .dugme-tehlike:hover:not(:disabled) { background: linear-gradient(to bottom, #fffbe6, #f5e7b4); border-color: #e5a50a; }
+html[data-tema="retro"] .alt-bant { border-top: 1px dashed #808080; padding-top: 0.75rem; color: #303030; }
+html[data-tema="retro"] .alt-bant::after {
+  content: "★ Bu site en iyi 1024×768 çözünürlükte görüntülenir ★";
+  display: block; margin-top: 0.5rem; text-align: center; font-size: 0.7rem; color: #808080; letter-spacing: 0.05em;
 }

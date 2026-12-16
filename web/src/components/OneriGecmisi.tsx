@@ -40,7 +40,7 @@ export function OneriGecmisi({
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">{oneriAraligi(p)}</span>
                   {i === 0 && (
-                    <span className="rounded bg-marka-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">EN SON</span>
+                    <span className="rounded bg-marka-600 px-1.5 py-0.5 text-[10px] font-semibold text-marka-ust">EN SON</span>
                   )}
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-2 text-xs text-stone-500">

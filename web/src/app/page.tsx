@@ -47,7 +47,7 @@ export default async function AnaSayfa({ searchParams }: { searchParams: Promise
         ))}
       </section>
       <p className="text-xs text-stone-500">
-        Şimdilik yalnızca satılık konutlar için öneri veriliyor; kiralık yakında. Fiyat önerileri şu an 2024 İzmir ilan verisiyle eğitilmiş bir modele dayanır.
+        Şimdilik yalnızca satılık konutlar için öneri veriliyor; kiralık yakında. Fiyat önerileri 2024 İzmir ilan verisiyle eğitilmiş bir modele dayanır; diğer illerde fiyat düzeyi TCMB il ortalamasına göre ayarlanır (Kaynak: TCMB EVDS).
       </p>
     </div>
   );

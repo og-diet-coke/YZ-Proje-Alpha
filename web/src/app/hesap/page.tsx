@@ -32,6 +32,8 @@ export default async function Hesap() {
           <Link href="/sifremi-unuttum" className="text-marka-700 hover:underline">Şifremi değiştir</Link>
           <span className="text-stone-400"> · </span>
           <Link href="/kvkk" className="text-marka-700 hover:underline">Kişisel verilerin korunması</Link>
+          <span className="text-stone-400"> · </span>
+          <Link href="/gorunum" className="text-marka-700 hover:underline">Görünüm (tema, yazı boyutu)</Link>
         </p>
       </section>
 
