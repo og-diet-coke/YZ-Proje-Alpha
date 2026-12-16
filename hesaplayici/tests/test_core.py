@@ -198,3 +198,11 @@ def test_gercekci_alan_ve_yas_sinirlari():
         except ValidationError as e:
             assert any(parca in m for m in e.errors), e.errors
     assert p.predict({**FULL, "gross_area_m2": 25, "net_area_m2": 20, "building_age": 150})["price"] > 0
+
+
+def test_arsa_icin_tahmin_verilmez():
+    try:
+        Predictor(bundle()).predict({**FULL, "property_type_code": "land", "net_area_m2": None, "building_age": None, "floor": None})
+        assert False, "ValidationError beklenirdi"
+    except ValidationError as e:
+        assert "Arsa" in e.errors[0]

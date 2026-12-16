@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ARSA, IMAR_DURUMLARI, TAPU_TURLERI } from "./arsa.ts";
 
 /** Taşınmaz formu doğrulaması. DB'deki sert kuralların aynısı (properties_*_chk) — kullanıcıya erken ve Türkçe hata.
  *  Boş alan = bilinmiyor (NULL); yer tutucu (0, -1) gönderilmez. */
@@ -42,8 +43,18 @@ export const tasinmazSema = z
     building_age: tamsayi(0, 150, "Bina yaşı 0 ile 150 arasında olmalı."),
     floor: tamsayi(-10, 150, "Kat −10 ile 150 arasında olmalı (bodrum için eksi, zemin için 0)."),
     building_total_floors: tamsayi(1, 150, "Bina kat sayısı 1 ile 150 arasında olmalı."),
+    // Arsa (yalnızca tür "land" iken anlamlı; diğer türlerde atılır)
+    arsa_imar: z.preprocess(bos, z.enum(IMAR_DURUMLARI.map((i) => i.deger), { error: "İmar durumunu seçin." }).optional()),
+    arsa_emsal: sayi(0.05, 20, "Emsal 0,05 ile 20 arasında olmalı (ör. 0,30 ya da 1,50)."),
+    arsa_yola_cephe: z.preprocess(bos, z.enum(["evet", "hayir"]).optional()).transform((v) => (v === undefined ? undefined : v === "evet")),
+    arsa_tapu: z.preprocess(bos, z.enum(TAPU_TURLERI.map((i) => i.deger)).optional()),
   })
   .superRefine((d, ctx) => {
+    if (d.property_type_code === ARSA) {
+      if (d.gross_area_m2 === undefined) ctx.addIssue({ code: "custom", path: ["gross_area_m2"], message: "Arsa alanını girin." });
+      if (d.arsa_imar === undefined) ctx.addIssue({ code: "custom", path: ["arsa_imar"], message: "İmar durumunu seçin." });
+      return; // bina kuralları arsada uygulanmaz
+    }
     if (d.gross_area_m2 === undefined && d.net_area_m2 === undefined) {
       ctx.addIssue({ code: "custom", path: ["gross_area_m2"], message: "Brüt veya net alandan en az birini girin." });
     }
@@ -61,21 +72,36 @@ export const tasinmazSema = z
       ctx.addIssue({ code: "custom", path: ["floor"], message: "Bulunduğu kat, binanın kat sayısından büyük olamaz." });
     }
   })
-  .transform((d) =>
-    KAT_UYGULANAMAZ.has(d.property_type_code) ? { ...d, floor: undefined } : d, // villa/müstakil: kat "uygulanamaz"
-  );
+  .transform((d) => {
+    if (d.property_type_code === ARSA) {
+      // Arsada bina bilgisi yok (DB de reddeder).
+      return { ...d, net_area_m2: undefined, building_age: undefined, floor: undefined, building_total_floors: undefined };
+    }
+    const bina = { ...d, arsa_imar: undefined, arsa_emsal: undefined, arsa_yola_cephe: undefined, arsa_tapu: undefined };
+    return KAT_UYGULANAMAZ.has(d.property_type_code) ? { ...bina, floor: undefined } : bina; // villa/müstakil: kat "uygulanamaz"
+  });
 
 export type TasinmazGirdi = z.infer<typeof tasinmazSema>;
 
+/** Doğrulanmış girdiden yalnızca arsa alanları (attributes'a yazılır). */
+export const arsaAlanlari = (v: TasinmazGirdi) => ({
+  arsa_imar: v.arsa_imar, arsa_emsal: v.arsa_emsal, arsa_yola_cephe: v.arsa_yola_cephe, arsa_tapu: v.arsa_tapu,
+});
+
 /** FormData → düz nesne → doğrulama. Hata mesajları alan adına göre. */
 export function tasinmazDogrula(fd: FormData | Record<string, unknown>) {
-  const ham = fd instanceof FormData ? Object.fromEntries(fd.entries()) : fd;
+  const ham: Record<string, unknown> = fd instanceof FormData ? Object.fromEntries(fd.entries()) : { ...fd };
+  // Arsada bina alanları formda yok; yine de gelirse (eski sekme, elle istek) doğrulanmadan atılır.
+  if (ham.property_type_code === ARSA) for (const k of ["net_area_m2", "building_age", "floor", "building_total_floors"]) delete ham[k];
   const r = tasinmazSema.safeParse(ham);
   if (r.success) return { ok: true as const, veri: r.data };
   const hatalar: Record<string, string> = {};
   // Çapraz kurallar (superRefine) başka alan hatalıyken çalışmaz; "alan yok" uyarısı yine de gösterilsin.
   const bosMu = (v: unknown) => bos(typeof v === "string" ? v.trim() : v) === undefined;
-  if (bosMu(ham.gross_area_m2) && bosMu(ham.net_area_m2)) hatalar.gross_area_m2 = "Brüt veya net alandan en az birini girin.";
+  if (ham.property_type_code === ARSA) {
+    if (bosMu(ham.gross_area_m2)) hatalar.gross_area_m2 = "Arsa alanını girin.";
+    if (bosMu(ham.arsa_imar)) hatalar.arsa_imar = "İmar durumunu seçin.";
+  } else if (bosMu(ham.gross_area_m2) && bosMu(ham.net_area_m2)) hatalar.gross_area_m2 = "Brüt veya net alandan en az birini girin.";
   for (const i of r.error.issues) {
     const k = String(i.path[0] ?? "_");
     hatalar[k] ??= i.message;
@@ -87,6 +113,10 @@ export function tasinmazDogrula(fd: FormData | Record<string, unknown>) {
  *  iletmediği için sınır tetikleyicisinin (trg_25_properties_guard) Türkçe mesajlarına bakılır. */
 const DB_MESAJ_ALANI: [string, string][] = [
   ["Brüt alan en az", "gross_area_m2"],
+  ["Arsa alanı gerekli", "gross_area_m2"],
+  ["imar durumu gerekli", "arsa_imar"],
+  ["Emsal 0,05", "arsa_emsal"],
+  ["Tapu türü", "arsa_tapu"],
   ["Net alan en az", "net_area_m2"],
   ["bina yaşı en fazla", "building_age"],
   ["properties_street_name_chk", "street_name"],

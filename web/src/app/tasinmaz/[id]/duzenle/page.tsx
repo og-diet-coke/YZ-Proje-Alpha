@@ -5,6 +5,7 @@ import { TasinmazFormu } from "@/app/tasinmaz/yeni/TasinmazFormu";
 import { tasinmazGuncelle } from "../actions";
 import { kullaniciGerekli } from "@/lib/oturum";
 import { konumAdlari, tasinmazGetir, turAdlari } from "@/lib/veri";
+import { arsaBilgisiOku } from "@/lib/arsa";
 
 export const metadata: Metadata = { title: "Bilgileri düzenle" };
 
@@ -23,7 +24,7 @@ export default async function TasinmazDuzenle({ params }: { params: Promise<{ id
         <Link href={`/tasinmaz/${t.id}`} className="text-sm text-stone-500 hover:text-stone-800">← Taşınmaza dön</Link>
         <h1 className="mt-1 text-2xl font-bold">Bilgileri düzenle</h1>
         <p className="text-sm text-stone-600">
-          Kaydettiğinizde güncel bilgilerle yeni bir fiyat önerisi hesaplanır. Önceki öneriler geçmişte kalır.
+          Kaydettiğinizde güncel bilgilerle yeni bir fiyat önerisi hesaplanır (arsa hariç). Önceki öneriler geçmişte kalır.
         </p>
       </div>
       <TasinmazFormu
@@ -41,6 +42,7 @@ export default async function TasinmazDuzenle({ params }: { params: Promise<{ id
           building_age: t.building_age,
           floor: t.floor,
           building_total_floors: t.building_total_floors,
+          arsa: arsaBilgisiOku(t.attributes),
         }}
       />
     </div>

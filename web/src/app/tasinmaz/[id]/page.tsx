@@ -10,6 +10,7 @@ import { formatSayi, formatTarih, formatYuzde } from "@/lib/format";
 import { kullaniciGerekli } from "@/lib/oturum";
 import { degisimYuzdesi } from "@/lib/tahmin-kaydi";
 import { ozellikOzeti, tasinmazBasligi } from "@/lib/tasinmaz-ozeti";
+import { ARSA, arsaBilgisiOku, imarAdi, tapuAdi } from "@/lib/arsa";
 import { konumAdlari, tahminDetayi, tasinmazGetir, turAdlari } from "@/lib/veri";
 
 export const metadata: Metadata = { title: "Taşınmaz" };
@@ -53,7 +54,17 @@ export default async function TasinmazSayfasi({
   const baslik = tasinmazBasligi(t, k?.neighborhood_name, tur?.ad);
   const ozet = ozellikOzeti(t, tur?.katUygulanir ?? true);
 
-  const ozellikler: [string, string][] = [
+  const arsaMi = t.property_type_code === ARSA;
+  const arsa = arsaBilgisiOku(t.attributes);
+  const ozellikler: [string, string][] = arsaMi ? [
+    ["Tür", tur?.ad ?? "Arsa"],
+    ["Sokak / cadde", t.street_name ?? "—"],
+    ["Arsa alanı", t.gross_area_m2 ? `${formatSayi(t.gross_area_m2)} m²` : "—"],
+    ["İmar durumu", imarAdi(arsa.arsa_imar) ?? "—"],
+    ["Emsal / KAKS", arsa.arsa_emsal !== undefined ? formatSayi(arsa.arsa_emsal) : "—"],
+    ["Yola cephe", arsa.arsa_yola_cephe === undefined ? "—" : arsa.arsa_yola_cephe ? "Var" : "Yok"],
+    ["Tapu", tapuAdi(arsa.arsa_tapu) ?? "—"],
+  ] : [
     ["Tür", tur?.ad ?? "—"],
     ["Sokak / cadde", t.street_name ?? "—"],
     ["Brüt alan", t.gross_area_m2 ? `${formatSayi(t.gross_area_m2)} m²` : "—"],
@@ -75,8 +86,14 @@ export default async function TasinmazSayfasi({
         {ozet && <p className="text-sm text-stone-500">{ozet}</p>}
       </div>
 
-      {q.guncellendi && <Bildirim tur="basari">Bilgiler güncellendi. Yeni bilgilerle fiyat önerisi hesaplanıyor…</Bildirim>}
-      {q.yeni && <Bildirim tur="basari">Taşınmaz kaydedildi. Fiyat önerisi hesaplanıyor; ilk hesaplama bir dakikaya kadar sürebilir.</Bildirim>}
+      {q.guncellendi && (
+        <Bildirim tur="basari">{arsaMi ? "Bilgiler güncellendi." : "Bilgiler güncellendi. Yeni bilgilerle fiyat önerisi hesaplanıyor…"}</Bildirim>
+      )}
+      {q.yeni && (
+        <Bildirim tur="basari">
+          {arsaMi ? "Arsa kaydedildi." : "Taşınmaz kaydedildi. Fiyat önerisi hesaplanıyor; ilk hesaplama bir dakikaya kadar sürebilir."}
+        </Bildirim>
+      )}
       {yeniKayit && (
         <Bildirim tur="basari">
           Yeni fiyat önerisi kaydedildi.
@@ -88,6 +105,15 @@ export default async function TasinmazSayfasi({
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        {arsaMi ? (
+          <section className="kart space-y-2">
+            <h2 className="font-semibold">Fiyat önerisi</h2>
+            <p className="text-sm text-stone-600">
+              Arsa için şimdilik fiyat önerisi veremiyoruz: modelimiz konut ilanlarıyla eğitildi ve arsa satış fiyatlarına dair
+              açık bir veri kaynağı henüz yok. Arsa bilgileriniz kayıtlı; arsa modeli hazır olduğunda bu sayfadan öneri alabileceksiniz.
+            </p>
+          </section>
+        ) : (
         <TahminPaneli
           propertyId={t.id}
           otomatik={(Boolean(q.yeni) && gecmis.length === 0) || Boolean(q.guncellendi)}
@@ -97,6 +123,7 @@ export default async function TasinmazSayfasi({
           sonOneriMi={sonOneriMi}
           ayni={Boolean(q.ayni) && sonOneriMi}
         />
+        )}
 
         <aside className="space-y-4">
           <OneriGecmisi tasinmazId={t.id} gecmis={gecmis} seciliId={seciliId} />

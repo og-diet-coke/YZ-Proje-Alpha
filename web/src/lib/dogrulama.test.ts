@@ -220,3 +220,39 @@ test("taşınmaz: DB sınır hataları alana eşlenir, konum kilidi açıklanır
   assert.match(dbKisitHatasi({ message: "Taşınmazın konumu kayıttan sonra değiştirilemez; …" }).mesaj ?? "", /yeni taşınmaz/);
   assert.match(dbKisitHatasi({ message: "violates check constraint x" }).mesaj ?? "", /kabul edilmedi/);
 });
+
+test("arsa: alan ve imar durumu zorunlu, bina bilgisi atılır, arsa alanları dönüştürülür", async () => {
+  const arsa = { ...temel, property_type_code: "land" };
+  const r0 = tasinmazDogrula({ ...arsa });
+  assert.ok(!r0.ok);
+  assert.match(r0.hatalar.gross_area_m2, /Arsa alanını/);
+  assert.match(r0.hatalar.arsa_imar, /İmar/);
+  const r = tasinmazDogrula({ ...arsa, gross_area_m2: "5000", arsa_imar: "tarla", arsa_emsal: "0.3", arsa_yola_cephe: "evet",
+    arsa_tapu: "hisseli", building_age: "300", net_area_m2: "10", floor: "2" });
+  assert.ok(r.ok);
+  assert.equal(r.veri.building_age, undefined);
+  assert.equal(r.veri.net_area_m2, undefined);
+  assert.equal(r.veri.floor, undefined);
+  assert.equal(r.veri.arsa_yola_cephe, true);
+  assert.equal(r.veri.arsa_emsal, 0.3);
+  assert.ok(!tasinmazDogrula({ ...arsa, gross_area_m2: "500", arsa_imar: "kale" }).ok);
+  assert.ok(!tasinmazDogrula({ ...arsa, gross_area_m2: "500", arsa_imar: "konut", arsa_emsal: "40" }).ok);
+});
+
+test("arsa: daire seçilince arsa alanları atılır; nitelik birleştirme eski arsa anahtarlarını siler", async () => {
+  const r = tasinmazDogrula({ ...temel, gross_area_m2: "100", arsa_imar: "tarla" });
+  assert.ok(r.ok);
+  assert.equal(r.veri.arsa_imar, undefined);
+  const { niteliklerBirlestir } = await import("./arsa.ts");
+  const eski = { listing_intent: "sale", arsa_imar: "tarla", arsa_tapu: "hisseli", baska: 1 };
+  assert.deepEqual(niteliklerBirlestir(eski, false, {}, "sale"), { listing_intent: "sale", baska: 1 });
+  assert.deepEqual(niteliklerBirlestir(eski, true, { arsa_imar: "konut", arsa_emsal: undefined }, "sale"),
+    { listing_intent: "sale", baska: 1, arsa_imar: "konut" });
+});
+
+test("arsa: özet satırı", async () => {
+  const { ozellikOzeti } = await import("./tasinmaz-ozeti.ts");
+  const t = { title: null, gross_area_m2: 5000, net_area_m2: null, building_age: null, floor: null, building_total_floors: null,
+    property_type_code: "land", attributes: { arsa_imar: "bag_bahce", arsa_tapu: "mustakil" } };
+  assert.equal(ozellikOzeti(t, false), "5.000 m² arsa · Bağ / bahçe · Müstakil tapu");
+});

@@ -39,6 +39,9 @@ class Predictor:
         for k in (c.gross, c.net, c.age, c.floor, c.district, c.neighborhood):
             df[k] = pd.to_numeric(df[k], errors="coerce")
         g, n, a = df[c.gross].iloc[0], df[c.net].iloc[0], df[c.age].iloc[0]
+        if str(inp.get(c.prop_type) or "") == "land":
+            # Arsa (2026-12-16): model konut ilanlarıyla eğitildi; arsa için anlamlı fiyat üretemez.
+            raise ValidationError(["Arsa için fiyat önerisi henüz verilemiyor"])
         if pd.isna(df[c.district].iloc[0]): errs.append("district_id gerekli")
         if pd.isna(g) and pd.isna(n): errs.append("gross_area_m2 veya net_area_m2 gerekli")
         if not pd.isna(g) and g <= 0: errs.append("gross_area_m2 > 0 olmalı")

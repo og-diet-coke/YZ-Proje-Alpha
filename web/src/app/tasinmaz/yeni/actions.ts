@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { oturumKullanicisi } from "@/lib/oturum";
-import { dbKisitHatasi, tasinmazDogrula } from "@/lib/tasinmaz-sema";
+import { ARSA, niteliklerBirlestir } from "@/lib/arsa";
+import { dbKisitHatasi, tasinmazDogrula, arsaAlanlari } from "@/lib/tasinmaz-sema";
 
 export type TasinmazFormDurumu = { hatalar?: Record<string, string>; mesaj?: string };
 
@@ -30,7 +31,8 @@ export async function tasinmazOlustur(_: TasinmazFormDurumu, fd: FormData): Prom
       building_age: v.building_age ?? null,
       floor: v.floor ?? null,
       building_total_floors: v.building_total_floors ?? null,
-      attributes: { listing_intent: v.amac },
+      // Arsa bilgileri attributes içinde; tür arsa değilse arsa anahtarları silinir.
+      attributes: niteliklerBirlestir({}, v.property_type_code === ARSA, arsaAlanlari(v), v.amac),
     })
     .select("id")
     .single();

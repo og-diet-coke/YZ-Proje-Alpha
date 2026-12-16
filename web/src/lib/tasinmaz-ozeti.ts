@@ -1,4 +1,5 @@
 import { formatSayi } from "./format.ts";
+import { ARSA, arsaBilgisiOku, imarAdi, tapuAdi } from "./arsa.ts";
 
 /** Liste kartı ve sayfa başlığı: kolay karışmayan, okunur taşınmaz tanımı. */
 
@@ -9,6 +10,8 @@ export type OzetGirdisi = {
   building_age: number | null;
   floor: number | null;
   building_total_floors: number | null;
+  property_type_code?: string | null;
+  attributes?: Record<string, unknown> | null;
 };
 
 /** Kullanıcının verdiği ad; yoksa "Alacamescit Mahallesi · Daire". */
@@ -25,6 +28,12 @@ function katMetni(floor: number | null, toplam: number | null): string | null {
 
 /** "100 m² brüt · 93 m² net · 30 yaşında · 2. kat / 6 katlı" — iki benzer taşınmazı ayırt etmeye yarar. */
 export function ozellikOzeti(t: OzetGirdisi, katUygulanir = true): string {
+  if (t.property_type_code === ARSA) {
+    // "5.000 m² arsa · Tarla · Hisseli tapu"
+    const a = arsaBilgisiOku(t.attributes);
+    return [t.gross_area_m2 !== null ? `${formatSayi(t.gross_area_m2)} m² arsa` : null, imarAdi(a.arsa_imar), tapuAdi(a.arsa_tapu)]
+      .filter(Boolean).join(" · ");
+  }
   const parcalar = [
     t.gross_area_m2 !== null ? `${formatSayi(t.gross_area_m2)} m² brüt` : null,
     t.net_area_m2 !== null ? `${formatSayi(t.net_area_m2)} m² net` : null,

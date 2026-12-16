@@ -71,3 +71,14 @@ Biçim: **Karar / Değişiklik / Gözlem / Açık**, ardından neden ve etkilene
   - Yalnızca EKLEMEDE ya da değer DEĞİŞTİĞİNDE denetlenir → sınır dışındaki 2 eski kayıt silinmedi; sahipleri düzenlerken düzeltmek zorunda.
 - **Denendi (geri alınan işlemde, kalıcı veri yazılmadı):** konum değişimi, 10 m², Ankara'da 120 yaş, İstanbul'da 151 yaş reddedildi; İstanbul'da 140 yaş, geçerli güncelleme + sokak adı ve eski sınır dışı kayıtta yalnızca başlık güncellemesi geçti. Sonra göç uygulandı.
 - **Etki (Web):** form sınırları ve konum kilidi aynı kurallarla; DB mesajları alanlara eşlenir. **(Hesaplayıcı):** brüt < 25, net < 20, yaş > 150 → 422 (il bilinmediği için en geniş yaş sınırı).
+
+## 2026-12-16 — Arsa türü (`20261216170109_land_property_type`)
+
+- **İstek (kullanıcı, "Arsaya başla"):** arsa türü (tarla/bahçe vb. arsa altında) ve arsaya özgü bilgiler; fiyat verisi olmadığı için öneri sonra.
+- **Tür:** `property_types('land', 'Arsa', floor_applicable=false, sort_order=70)` — **`is_active = false` eklendi**: yayındaki eski web formu arsa alanlarını bilmediği için tür, yeni web yayımlanınca ayrı göçle açılacak (`…_activate_land_type`, aşağıda).
+- **Arsa bilgileri `attributes` içinde:** `arsa_imar` (zorunlu; konut, ticari, konut_ticari, sanayi, turizm, tarla, bag_bahce, zeytinlik, imarsiz), `arsa_emsal` (sayı 0,05–20), `arsa_yola_cephe` (bool), `arsa_tapu` (mustakil | hisseli). Arsa alanı `gross_area_m2`.
+- **`trg_properties_guard` (CREATE OR REPLACE):** arsada net alan, yaş, yapım yılı, kat, kat etiketi, kat sayısı NULL olmalı; alan ve imar zorunlu; emsal/yola cephe/tapu tür ve aralık denetimi.
+- **`trg_properties_quality` (CREATE OR REPLACE):** arsada eksik/tamlık yalnızca sokak, alan, imar durumu üzerinden; bina bayrakları hesaplanmaz. Bina türlerinde davranış aynı (denendi: daire tamlığı 0,800).
+- **Denendi (geri alınan işlemde):** geçerli arsa (eksik: sokak, tamlık 0,667, bayrak yok); bina bilgili arsa, imarsız arsa, metin emsal, geçersiz tapu reddedildi. Sonra göç uygulandı.
+- **Etki (Hesaplayıcı):** `property_type_code = 'land'` → 422 "Arsa için fiyat önerisi henüz verilemiyor". Web arsada zaten istemiyor.
+- **Bekleyen:** yeni web yayımlanınca `update public.property_types set is_active = true where code = 'land'` göçü.

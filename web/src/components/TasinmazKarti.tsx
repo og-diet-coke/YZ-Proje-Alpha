@@ -4,6 +4,7 @@ import { degisimYuzdesi } from "@/lib/tahmin-kaydi";
 import { ozellikOzeti, tasinmazBasligi } from "@/lib/tasinmaz-ozeti";
 import type { KonumAdi, TahminOzeti, TasinmazSatiri } from "@/lib/veri";
 import { oneriAraligi } from "./OneriGecmisi";
+import { ARSA } from "@/lib/arsa";
 
 /** Panel listesindeki taşınmaz kartı. Her taşınmaz için TEK kart: yeniden alınan öneriler yeni kart açmaz,
  *  kartın altında "N öneri · önceki …" satırıyla özetlenir. */
@@ -48,7 +49,9 @@ export function TasinmazKarti({
             )}
           </>
         ) : (
-          <p className="text-stone-500">Henüz fiyat önerisi alınmadı →</p>
+          <p className="text-stone-500">
+            {t.property_type_code === ARSA ? "Arsa için fiyat önerisi henüz verilmiyor." : "Henüz fiyat önerisi alınmadı →"}
+          </p>
         )}
         <p className="text-xs text-stone-400">Eklendi: {formatTarih(t.created_at)}</p>
       </div>

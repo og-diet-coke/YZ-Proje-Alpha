@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { tahminAl } from "@/lib/hesaplayici";
 import { basligiKaydet, tasinmazGetir } from "@/lib/veri";
 import { oturumKullanicisi } from "@/lib/oturum";
-import { baslikSema, dbKisitHatasi, tasinmazDogrula } from "@/lib/tasinmaz-sema";
+import { ARSA, niteliklerBirlestir } from "@/lib/arsa";
+import { baslikSema, dbKisitHatasi, tasinmazDogrula, arsaAlanlari } from "@/lib/tasinmaz-sema";
 import type { TasinmazFormDurumu } from "@/app/tasinmaz/yeni/actions";
 import { revalidatePath } from "next/cache";
 import type { TahminSonucu } from "@/lib/hesaplayici-types";
@@ -73,7 +74,8 @@ export async function tasinmazGuncelle(propertyId: string, _: TasinmazFormDurumu
         floor: v.floor ?? null,
         building_total_floors: v.building_total_floors ?? null,
         // Başka anahtarlar (ileride eklenebilir) korunur; yalnızca amaç yazılır.
-        attributes: { ...(mevcut.t.attributes ?? {}), listing_intent: v.amac },
+        // Arsa bilgileri attributes içinde; tür arsa değilse arsa anahtarları silinir.
+        attributes: niteliklerBirlestir(mevcut.t.attributes, v.property_type_code === ARSA, arsaAlanlari(v), v.amac),
       },
       { count: "exact" },
     )

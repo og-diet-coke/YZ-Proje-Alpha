@@ -4,6 +4,7 @@ import { startTransition, useActionState, useState } from "react";
 import type { TasinmazFormDurumu } from "./actions";
 import { Alan, Bildirim } from "@/components/Alan";
 import { EN_AZ_BRUT_M2, EN_AZ_NET_M2 } from "@/lib/tasinmaz-sema";
+import { ARSA, IMAR_DURUMLARI, TAPU_TURLERI, type ArsaBilgisi } from "@/lib/arsa";
 import { KonumSecici, type KonumBaslangici } from "@/components/KonumSecici";
 
 export type TurSecenegi = { code: string; ad: string; katUygulanir: boolean };
@@ -21,6 +22,7 @@ export type TasinmazBaslangici = {
   building_age: number | null;
   floor: number | null;
   building_total_floors: number | null;
+  arsa?: ArsaBilgisi;
 };
 
 const d = (v: number | null | undefined) => (v === null || v === undefined ? undefined : v);
@@ -38,6 +40,8 @@ export function TasinmazFormu({
   const [tur, setTur] = useState(baslangic?.property_type_code ?? turler[0]?.code ?? "apartment");
   const h = durum.hatalar ?? {};
   const katUygulanir = turler.find((t) => t.code === tur)?.katUygulanir ?? true;
+  const arsa = tur === ARSA;
+  const a = baslangic?.arsa ?? {};
 
   return (
     // onSubmit + startTransition: React'in eylem sonrası formu sıfırlamasını önler — hata olursa girilen değerler kaybolmaz.
@@ -103,6 +107,45 @@ export function TasinmazFormu({
         </Alan>
       </section>
 
+      {arsa ? (
+        <section className="kart space-y-4">
+          <div>
+            <h2 className="font-semibold">Arsa bilgileri</h2>
+            <p className="text-sm text-stone-500">
+              Arsa için şimdilik fiyat önerisi verilemiyor (arsa satış verisi henüz yok). Bilgilerinizi kaydedebilirsiniz;
+              arsa modeli hazır olunca bu bilgilerle öneri alırsınız.
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Alan ad="gross_area_m2" etiket="Arsa alanı (m²)" hata={h.gross_area_m2} aciklama="Tapudaki yüzölçümü. 1 dönüm = 1.000 m².">
+              <input id="gross_area_m2" name="gross_area_m2" defaultValue={d(baslangic?.gross_area_m2)} type="number" inputMode="decimal" min={EN_AZ_BRUT_M2} step="0.01" className="girdi" />
+            </Alan>
+            <Alan ad="arsa_imar" etiket="İmar durumu" hata={h.arsa_imar} aciklama="Tarla, bağ-bahçe ve zeytinlik de burada seçilir.">
+              <select id="arsa_imar" name="arsa_imar" className="girdi" defaultValue={a.arsa_imar ?? ""}>
+                <option value="" disabled>Seçin</option>
+                {IMAR_DURUMLARI.map((i) => <option key={i.deger} value={i.deger}>{i.ad}</option>)}
+              </select>
+            </Alan>
+            <Alan ad="arsa_emsal" etiket="Emsal / KAKS (isteğe bağlı)" hata={h.arsa_emsal} aciklama="İmar durum belgesinde yazar; ör. 0,30 ya da 1,50.">
+              <input id="arsa_emsal" name="arsa_emsal" defaultValue={a.arsa_emsal} type="number" inputMode="decimal" min={0.05} max={20} step="0.01" className="girdi" />
+            </Alan>
+            <Alan ad="arsa_yola_cephe" etiket="Yola cephesi var mı? (isteğe bağlı)" hata={h.arsa_yola_cephe}>
+              <select id="arsa_yola_cephe" name="arsa_yola_cephe" className="girdi"
+                defaultValue={a.arsa_yola_cephe === undefined ? "" : a.arsa_yola_cephe ? "evet" : "hayir"}>
+                <option value="">Bilmiyorum</option>
+                <option value="evet">Evet</option>
+                <option value="hayir">Hayır</option>
+              </select>
+            </Alan>
+            <Alan ad="arsa_tapu" etiket="Tapu türü (isteğe bağlı)" hata={h.arsa_tapu}>
+              <select id="arsa_tapu" name="arsa_tapu" className="girdi" defaultValue={a.arsa_tapu ?? ""}>
+                <option value="">Bilmiyorum</option>
+                {TAPU_TURLERI.map((i) => <option key={i.deger} value={i.deger}>{i.ad}</option>)}
+              </select>
+            </Alan>
+          </div>
+        </section>
+      ) : (
       <section className="kart space-y-4">
         <div>
           <h2 className="font-semibold">Özellikler</h2>
@@ -130,9 +173,10 @@ export function TasinmazFormu({
           )}
         </div>
       </section>
+      )}
 
       <div className="flex items-center gap-3">
-        <button className="dugme" disabled={bekliyor}>{bekliyor ? "Kaydediliyor…" : dugmeMetni}</button>
+        <button className="dugme" disabled={bekliyor}>{bekliyor ? "Kaydediliyor…" : arsa ? "Kaydet" : dugmeMetni}</button>
         <span className="text-xs text-stone-500">Bilgileriniz yalnızca sizin hesabınızda görünür.</span>
       </div>
     </form>
