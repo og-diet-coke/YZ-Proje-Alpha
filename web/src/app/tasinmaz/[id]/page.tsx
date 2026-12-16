@@ -48,13 +48,14 @@ export default async function TasinmazSayfasi({
   const oncekiDegisim =
     yeniKayit && gecmis[1] ? degisimYuzdesi(gecmis[1].predicted_price, gecmis[0].predicted_price) : null;
 
-  // Sokak formda sorulmuyor (ilk sürüm) → eksikler listesinde gösterilmez.
+  // Sokak serbest metin (street_name) olarak sorulur; resmî street_id hiç dolmadığı için eksikler listesinde gösterilmez.
   const eksik = t.missing_fields.filter((f) => f in ALAN_ADI).map((f) => ALAN_ADI[f]);
   const baslik = tasinmazBasligi(t, k?.neighborhood_name, tur?.ad);
   const ozet = ozellikOzeti(t, tur?.katUygulanir ?? true);
 
   const ozellikler: [string, string][] = [
     ["Tür", tur?.ad ?? "—"],
+    ["Sokak / cadde", t.street_name ?? "—"],
     ["Brüt alan", t.gross_area_m2 ? `${formatSayi(t.gross_area_m2)} m²` : "—"],
     ["Net alan", t.net_area_m2 ? `${formatSayi(t.net_area_m2)} m²` : "—"],
     ["Bina yaşı", t.building_age !== null ? String(t.building_age) : "—"],
@@ -69,7 +70,7 @@ export default async function TasinmazSayfasi({
         <BaslikDuzenle baslik={baslik} mevcut={t.title} eylem={basligiDegistir.bind(null, t.id)} />
         <p className="text-sm text-stone-600">
           {[t.title ? [tur?.ad, k?.neighborhood_name].filter(Boolean).join(" · ") : null,
-            k ? `${k.district_name} / ${k.province_name}` : null, "Satılık"].filter(Boolean).join(" · ")}
+            t.street_name, k ? `${k.district_name} / ${k.province_name}` : null, "Satılık"].filter(Boolean).join(" · ")}
         </p>
         {ozet && <p className="text-sm text-stone-500">{ozet}</p>}
       </div>

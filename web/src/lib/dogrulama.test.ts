@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tasinmazDogrula } from "./tasinmaz-sema.ts";
+import { dbKisitHatasi, tasinmazDogrula } from "./tasinmaz-sema.ts";
 import { kayitSema } from "./kayit-sema.ts";
 import { guvenliYol } from "./guvenli-yonlendirme.ts";
 import { yanitiCoz } from "./hesaplayici-yanit.ts";
@@ -183,4 +183,40 @@ test("geri bildirim: boş form ve çok uzun metin reddedilir", () => {
   const fd = new FormData();
   fd.set("diger", "a".repeat(METIN_SINIRI + 1));
   assert.equal(yanitlariTopla(fd).ok, false);
+});
+
+test("taşınmaz: gerçekçi alan alt sınırı (brüt 25, net 20)", () => {
+  const r = tasinmazDogrula({ ...temel, gross_area_m2: "1", net_area_m2: "1" });
+  assert.ok(!r.ok);
+  assert.match(r.hatalar.gross_area_m2, /en az 25/);
+  assert.match(r.hatalar.net_area_m2, /en az 20/);
+  assert.ok(tasinmazDogrula({ ...temel, gross_area_m2: "25", net_area_m2: "20" }).ok);
+});
+
+test("taşınmaz: bina yaşı sınırı ile göre (100; tarihi illerde 150)", () => {
+  const ankara = { ...temel, province_id: "6", gross_area_m2: "100" };
+  assert.ok(tasinmazDogrula({ ...ankara, building_age: "100" }).ok);
+  const r = tasinmazDogrula({ ...ankara, building_age: "120" });
+  assert.ok(!r.ok);
+  assert.match(r.hatalar.building_age, /en fazla 100/);
+  const ist = { ...temel, province_id: "34", gross_area_m2: "100" };
+  assert.ok(tasinmazDogrula({ ...ist, building_age: "140" }).ok);
+  assert.ok(!tasinmazDogrula({ ...ist, building_age: "250" }).ok);
+});
+
+test("taşınmaz: sokak adı boşluklar temizlenir, boşsa yok sayılır, 100 karakter sınırı", () => {
+  const r = tasinmazDogrula({ ...temel, gross_area_m2: "100", street_name: "  Kıbrıs   Şehitleri Cd. " });
+  assert.ok(r.ok);
+  assert.equal(r.veri.street_name, "Kıbrıs Şehitleri Cd.");
+  const b = tasinmazDogrula({ ...temel, gross_area_m2: "100", street_name: "   " });
+  assert.ok(b.ok);
+  assert.equal(b.veri.street_name, undefined);
+  assert.ok(!tasinmazDogrula({ ...temel, gross_area_m2: "100", street_name: "x".repeat(101) }).ok);
+});
+
+test("taşınmaz: DB sınır hataları alana eşlenir, konum kilidi açıklanır", () => {
+  assert.deepEqual(dbKisitHatasi({ message: "Brüt alan en az 25 m² olmalı." }).hatalar, { gross_area_m2: "Brüt alan en az 25 m² olmalı." });
+  assert.ok(dbKisitHatasi({ message: "Bu ilde bina yaşı en fazla 100 olabilir." }).hatalar?.building_age);
+  assert.match(dbKisitHatasi({ message: "Taşınmazın konumu kayıttan sonra değiştirilemez; …" }).mesaj ?? "", /yeni taşınmaz/);
+  assert.match(dbKisitHatasi({ message: "violates check constraint x" }).mesaj ?? "", /kabul edilmedi/);
 });

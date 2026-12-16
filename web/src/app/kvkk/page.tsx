@@ -25,13 +25,14 @@ export default function Kvkk() {
         <ul className="list-disc space-y-1 pl-5">
           <li><strong>Kimlik:</strong> ad soyad.</li>
           <li><strong>İletişim:</strong> e-posta adresi, telefon numarası.</li>
-          <li><strong>Taşınmaz bilgileri:</strong> il, ilçe, mahalle, taşınmaz türü, alan, bina yaşı, kat bilgileri.</li>
+          <li><strong>Taşınmaz bilgileri:</strong> il, ilçe, mahalle, isteğe bağlı sokak/cadde adı, taşınmaz türü, alan, bina yaşı, kat bilgileri.</li>
           <li><strong>İşlem kayıtları:</strong> size verilen fiyat önerileri ve tarihleri.</li>
           <li><strong>Geri bildirim:</strong> isteğe bağlı geri bildirim formunu doldurursanız verdiğiniz yanıtlar.</li>
           <li><strong>İşlem güvenliği:</strong> şifreniz (yalnızca geri döndürülemez biçimde özetlenmiş olarak), oturum bilgileri ve
             altyapı sağlayıcılarının tuttuğu teknik kayıtlar (ör. IP adresi, erişim zamanı).</li>
         </ul>
-        <p className="mt-2">Açık adres, tapu bilgisi veya kimlik numarası istenmez.</p>
+        <p className="mt-2">Kapı/daire numarası, tapu bilgisi veya kimlik numarası istenmez. Sokak adı yalnızca size gösterilir;
+          fiyat hesaplamasında ve model eğitiminde kullanılmaz.</p>
       </Bolum>
 
       <Bolum baslik="3. İşleme amaçları">

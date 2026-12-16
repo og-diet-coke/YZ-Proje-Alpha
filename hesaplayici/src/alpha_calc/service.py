@@ -16,6 +16,7 @@ class ModelOutputError(RuntimeError):
     """Model sonlu/anlamlı bir fiyat üretemedi — kayda yazılmaz, 503 model_output_invalid döner."""
 
 
+MIN_GROSS_M2, MIN_NET_M2, MAX_BUILDING_AGE = 25, 20, 150
 MAX_ABS_LOG_EFFECT = float(np.log(1000))  # tek özellik fiyatı 1000 kattan fazla değiştiremez
 
 
@@ -44,6 +45,11 @@ class Predictor:
         if not pd.isna(n) and n <= 0: errs.append("net_area_m2 > 0 olmalı")
         if not pd.isna(g) and not pd.isna(n) and n > g: errs.append("net_area_m2, gross_area_m2'den büyük olamaz")
         if not pd.isna(a) and a < 0: errs.append("building_age >= 0 olmalı")
+        # Gerçekçi sınırlar (DB trg_25_properties_guard ve web tasinmaz-sema.ts ile aynı; ile göre yaş sınırı
+        # DB/web'de — burada il bilinmediği için yalnızca en geniş sınır). Mesajlar web'de kullanıcıya gösterilir.
+        if not pd.isna(g) and 0 < g < MIN_GROSS_M2: errs.append(f"Brüt alan en az {MIN_GROSS_M2} m² olmalı")
+        if not pd.isna(n) and 0 < n < MIN_NET_M2: errs.append(f"Net alan en az {MIN_NET_M2} m² olmalı")
+        if not pd.isna(a) and a > MAX_BUILDING_AGE: errs.append(f"Bina yaşı en fazla {MAX_BUILDING_AGE} olabilir")
         if errs: raise ValidationError(errs)
         if not pd.isna(g) and not pd.isna(n) and n / g < 0.5: warns.append("net_gross_ratio_low")
         if (not pd.isna(g) and g > 500) or (not pd.isna(n) and n > 500): warns.append("area_unusually_large")

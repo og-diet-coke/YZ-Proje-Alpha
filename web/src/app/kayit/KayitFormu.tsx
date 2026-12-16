@@ -22,7 +22,7 @@ export function KayitFormu() {
   return (
     <form action={eylem} className="kart space-y-4" noValidate>
       {durum.mesaj && <Bildirim tur="hata">{durum.mesaj}</Bildirim>}
-      <Alan ad="full_name" etiket="Ad soyad" hata={h.full_name}>
+      <Alan ad="full_name" etiket="Ad Soyad" hata={h.full_name}>
         <input id="full_name" name="full_name" autoComplete="name" required className="girdi" defaultValue={d.full_name} />
       </Alan>
       <Alan ad="email" etiket="E-posta" hata={h.email}>

@@ -3,10 +3,9 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tahminAl } from "@/lib/hesaplayici";
-import { baslikSema } from "@/lib/tasinmaz-sema";
 import { basligiKaydet, tasinmazGetir } from "@/lib/veri";
 import { oturumKullanicisi } from "@/lib/oturum";
-import { tasinmazDogrula } from "@/lib/tasinmaz-sema";
+import { baslikSema, dbKisitHatasi, tasinmazDogrula } from "@/lib/tasinmaz-sema";
 import type { TasinmazFormDurumu } from "@/app/tasinmaz/yeni/actions";
 import { revalidatePath } from "next/cache";
 import type { TahminSonucu } from "@/lib/hesaplayici-types";
@@ -42,18 +41,23 @@ export async function basligiDegistir(propertyId: string, _: BaslikDurumu, fd: F
 }
 
 /** Taşınmaz bilgilerini güncelle. Yetki: properties_update RLS (yalnızca sahibi).
- *  Konum değişirse il/ilçe DB tetikleyicisiyle yeniden türetilir; eksik alanlar/tamlık da tetikleyicide hesaplanır.
+ *  Konum (il/ilçe/mahalle) GÜNCELLENMEZ: adres değişirse başka taşınmazdır (DB tetikleyicisi de reddeder).
+ *  Formdaki konum alanları yalnızca ile göre yaş sınırı için okunur; il kayıttakiyle değiştirilir.
  *  Ardından sayfa yeni bilgilerle kendiliğinden öneri ister (bilgiler değişmediyse Hesaplayıcı yeni kayıt açmaz). */
 export async function tasinmazGuncelle(propertyId: string, _: TasinmazFormDurumu, fd: FormData): Promise<TasinmazFormDurumu> {
   const kullanici = await oturumKullanicisi();
   if (!kullanici) redirect(`/giris?sonra=/tasinmaz/${propertyId}/duzenle`);
 
+  const mevcut = await tasinmazGetir(propertyId); // RLS: başkasınınki → null
+  if (!mevcut) return { mesaj: "Taşınmaz bulunamadı ya da size ait değil." };
+
+  // Konum kilitli: formdan geleni değil kayıttakini kullan (gizli alanlar değiştirilmiş olsa bile).
+  fd.set("province_id", String(mevcut.t.province_id ?? ""));
+  fd.set("district_id", String(mevcut.t.district_id ?? ""));
+  fd.set("neighborhood_id", String(mevcut.t.neighborhood_id));
   const s = tasinmazDogrula(fd);
   if (!s.ok) return { hatalar: s.hatalar, mesaj: "Lütfen işaretli alanları düzeltin." };
   const v = s.veri;
-
-  const mevcut = await tasinmazGetir(propertyId); // RLS: başkasınınki → null
-  if (!mevcut) return { mesaj: "Taşınmaz bulunamadı ya da size ait değil." };
 
   const supabase = await createClient();
   const { error, count } = await supabase
@@ -61,7 +65,7 @@ export async function tasinmazGuncelle(propertyId: string, _: TasinmazFormDurumu
     .update(
       {
         title: v.title ?? null,
-        neighborhood_id: v.neighborhood_id,
+        street_name: v.street_name ?? null,
         property_type_code: v.property_type_code,
         gross_area_m2: v.gross_area_m2 ?? null,
         net_area_m2: v.net_area_m2 ?? null,
@@ -76,8 +80,7 @@ export async function tasinmazGuncelle(propertyId: string, _: TasinmazFormDurumu
     .eq("id", propertyId);
 
   if (error) {
-    if (error.code === "23503") return { hatalar: { neighborhood_id: "Seçilen mahalle bulunamadı. Konumu yeniden seçin." } };
-    if (error.code === "23514") return { mesaj: "Girilen değerlerden biri kabul edilmedi. Alanları kontrol edin." };
+    if (error.code === "23514") return dbKisitHatasi(error);
     return { mesaj: "Bilgiler kaydedilemedi. Lütfen tekrar deneyin." };
   }
   if (!count) return { mesaj: "Taşınmaz bulunamadı ya da size ait değil." };

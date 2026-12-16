@@ -185,3 +185,16 @@ def test_gecersiz_model_ciktisi_kayda_gitmez():
     b.ridge.coef[b.ridge.design.names.index("building_age")] = 1e6  # bozuk model taklidi
     with pytest.raises(ModelOutputError):
         Predictor(b).predict(dict(district_id=3, property_type_code="apartment", gross_area_m2=100, building_age=30))
+
+
+def test_gercekci_alan_ve_yas_sinirlari():
+    # 2026-12-16 geri bildirimi: 1 m²'lik daire ve 250 yaşında bina tahmin alabiliyordu.
+    p = Predictor(bundle())
+    for bad, parca in (({**FULL, "gross_area_m2": 1, "net_area_m2": 1}, "Brüt alan en az 25"),
+                       ({**FULL, "gross_area_m2": None, "net_area_m2": 10}, "Net alan en az 20"),
+                       ({**FULL, "building_age": 250}, "Bina yaşı en fazla 150")):
+        try:
+            p.predict(bad); assert False, "ValidationError beklenirdi"
+        except ValidationError as e:
+            assert any(parca in m for m in e.errors), e.errors
+    assert p.predict({**FULL, "gross_area_m2": 25, "net_area_m2": 20, "building_age": 150})["price"] > 0

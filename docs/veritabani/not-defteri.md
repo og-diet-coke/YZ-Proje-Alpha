@@ -60,3 +60,14 @@ Biçim: **Karar / Değişiklik / Gözlem / Açık**, ardından neden ve etkilene
 - **Doğrulandı (geri alınan işlemde, kalıcı veri yazılmadı):** `postgres` rolünün `auth.users` üzerinde DELETE yetkisi var; fonksiyon authenticated olarak var olmayan bir kimlikle hatasız çalıştı (silinecek satır yok); anon çalıştıramıyor; feedback'e anon ekleyemiyor, `user_id` sütununa yetki yok, yönetici olmayan 0 satır görüyor.
 - **Linter notu:** `public` şemadaki security definer fonksiyon authenticated'a açık (0029 uyarısı beklenir) — kasıtlı: kullanıcının çağırması gereken RPC, gövdesi yalnızca `auth.uid()`'e dokunuyor.
 - **Etki (Hesaplayıcı):** yok.
+
+## 2026-12-16 — Konum kilidi, gerçekçi alan/yaş sınırları, sokak adı (`20261216090421_properties_guard_street_name`)
+
+- **İstek:** kullanıcı + test eden arkadaşlar: 1 m²'lik daire ve 250 yaşında bina girilebildi; kayıtlı taşınmazın il/ilçe/mahallesi değiştirilebildi ("adres değişirse yeni taşınmazdır"); sokak alanı istendi.
+- **`properties.street_name`** (text, NULL olabilir, boş olamaz, ≤100): serbest metin. Neden `streets` tablosu değil: o tablo herkese açık başvuru verisi; kullanıcı metni oraya yazılırsa başka kullanıcılara görünür (KVKK). `street_id` resmî sokak verisi gelince kullanılacak. Eğitim görünümü ve Hesaplayıcı bu sütunu okumaz.
+- **`trg_25_properties_guard`** (BEFORE INSERT/UPDATE; trg_10 konum türetme ve trg_20 yaş türetmeden SONRA):
+  - UPDATE'te `province_id`, `district_id`, `neighborhood_id`, `street_id` değişirse → `check_violation`.
+  - Brüt < 25 m², net < 20 m² → red. Bina yaşı > 100 (tarihi konut stoku olan 7 ilde > 150: 7, 16, 22, 34, 35, 47, 78) → red. **Varsayıldı:** sınır değerleri (imar mevzuatı metnine bu ortamdan erişilemedi; kullanıcı önerisi "en az 25-30 brüt").
+  - Yalnızca EKLEMEDE ya da değer DEĞİŞTİĞİNDE denetlenir → sınır dışındaki 2 eski kayıt silinmedi; sahipleri düzenlerken düzeltmek zorunda.
+- **Denendi (geri alınan işlemde, kalıcı veri yazılmadı):** konum değişimi, 10 m², Ankara'da 120 yaş, İstanbul'da 151 yaş reddedildi; İstanbul'da 140 yaş, geçerli güncelleme + sokak adı ve eski sınır dışı kayıtta yalnızca başlık güncellemesi geçti. Sonra göç uygulandı.
+- **Etki (Web):** form sınırları ve konum kilidi aynı kurallarla; DB mesajları alanlara eşlenir. **(Hesaplayıcı):** brüt < 25, net < 20, yaş > 150 → 422 (il bilinmediği için en geniş yaş sınırı).

@@ -9,7 +9,7 @@ export default async function Hesap() {
   const k = await kullaniciGerekli("/hesap");
   const m = k.user_metadata;
   const satirlar: [string, string][] = [
-    ["Ad soyad", typeof m.full_name === "string" ? m.full_name : "—"],
+    ["Ad Soyad", typeof m.full_name === "string" ? m.full_name : "—"],
     ["E-posta", k.email ?? "—"],
     ["Telefon", typeof m.phone === "string" ? m.phone : "—"],
     ["Model geliştirme izni", m.model_egitimi_izni ? "Verildi" : "Verilmedi"],

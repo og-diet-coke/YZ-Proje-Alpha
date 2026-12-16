@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { TasinmazFormu } from "@/app/tasinmaz/yeni/TasinmazFormu";
 import { tasinmazGuncelle } from "../actions";
 import { kullaniciGerekli } from "@/lib/oturum";
-import { tasinmazGetir, turAdlari } from "@/lib/veri";
+import { konumAdlari, tasinmazGetir, turAdlari } from "@/lib/veri";
 
 export const metadata: Metadata = { title: "Bilgileri düzenle" };
 
@@ -14,6 +14,7 @@ export default async function TasinmazDuzenle({ params }: { params: Promise<{ id
   const [kayit, turMap] = await Promise.all([tasinmazGetir(id), turAdlari()]); // RLS: başkasınınki → null
   if (!kayit) notFound();
   const { t } = kayit;
+  const k = (await konumAdlari([t.neighborhood_id])).get(t.neighborhood_id);
   const turler = [...turMap].map(([code, x]) => ({ code, ...x }));
 
   return (
@@ -33,6 +34,8 @@ export default async function TasinmazDuzenle({ params }: { params: Promise<{ id
           title: t.title,
           property_type_code: t.property_type_code,
           konum: t.province_id && t.district_id ? { il: t.province_id, ilce: t.district_id, mahalle: t.neighborhood_id } : null,
+          konumMetni: k ? `${k.neighborhood_name} · ${k.district_name} / ${k.province_name}` : null,
+          street_name: t.street_name,
           gross_area_m2: t.gross_area_m2,
           net_area_m2: t.net_area_m2,
           building_age: t.building_age,

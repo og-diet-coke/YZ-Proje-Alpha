@@ -17,6 +17,14 @@ export const baslikSema = z.preprocess(
 
 export const KAT_UYGULANAMAZ = new Set(["villa", "detached_house"]);
 
+/** Gerçekçi sınırlar — DB tetikleyicisi trg_25_properties_guard ve Hesaplayıcı ile AYNI (birini değiştirirken
+ *  üçünü birlikte değiştir). Gerekçe: veritabani/supabase/migrations/20261216090421_properties_guard_street_name.sql */
+export const EN_AZ_BRUT_M2 = 25;
+export const EN_AZ_NET_M2 = 20;
+/** Tarihi konut stoku olan iller (plaka): İstanbul, İzmir, Bursa, Edirne, Mardin, Karabük (Safranbolu), Antalya (Kaleiçi). */
+export const TARIHI_ILLER = new Set([7, 16, 22, 34, 35, 47, 78]);
+export const yasSiniri = (il?: number | null) => (il != null && TARIHI_ILLER.has(il) ? 150 : 100);
+
 export const tasinmazSema = z
   .object({
     title: baslikSema,
@@ -25,9 +33,13 @@ export const tasinmazSema = z
     province_id: zorunluId("İl seçin."),
     district_id: zorunluId("İlçe seçin."),
     neighborhood_id: zorunluId("Mahalle seçin."),
-    gross_area_m2: sayi(1, 99_999, "Brüt alan 1 ile 99.999 m² arasında olmalı."),
-    net_area_m2: sayi(1, 99_999, "Net alan 1 ile 99.999 m² arasında olmalı."),
-    building_age: tamsayi(0, 250, "Bina yaşı 0 ile 250 arasında olmalı."),
+    street_name: z.preprocess(
+      (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : v),
+      z.string().max(100, "Sokak adı en fazla 100 karakter olabilir.").optional().transform((v) => (v ? v : undefined)),
+    ),
+    gross_area_m2: sayi(EN_AZ_BRUT_M2, 99_999, `Brüt alan en az ${EN_AZ_BRUT_M2} m² olmalı (99.999 m²'ye kadar).`),
+    net_area_m2: sayi(EN_AZ_NET_M2, 99_999, `Net alan en az ${EN_AZ_NET_M2} m² olmalı (99.999 m²'ye kadar).`),
+    building_age: tamsayi(0, 150, "Bina yaşı 0 ile 150 arasında olmalı."),
     floor: tamsayi(-10, 150, "Kat −10 ile 150 arasında olmalı (bodrum için eksi, zemin için 0)."),
     building_total_floors: tamsayi(1, 150, "Bina kat sayısı 1 ile 150 arasında olmalı."),
   })
@@ -37,6 +49,13 @@ export const tasinmazSema = z
     }
     if (d.gross_area_m2 !== undefined && d.net_area_m2 !== undefined && d.net_area_m2 > d.gross_area_m2) {
       ctx.addIssue({ code: "custom", path: ["net_area_m2"], message: "Net alan brüt alandan büyük olamaz." });
+    }
+    const yas = yasSiniri(d.province_id);
+    if (d.building_age !== undefined && d.building_age > yas) {
+      ctx.addIssue({
+        code: "custom", path: ["building_age"],
+        message: `Bu ilde bina yaşı en fazla ${yas} olabilir. Daha eski binalar için şimdilik öneri verilemiyor.`,
+      });
     }
     if (d.floor !== undefined && d.building_total_floors !== undefined && d.floor > d.building_total_floors) {
       ctx.addIssue({ code: "custom", path: ["floor"], message: "Bulunduğu kat, binanın kat sayısından büyük olamaz." });
@@ -62,4 +81,27 @@ export function tasinmazDogrula(fd: FormData | Record<string, unknown>) {
     hatalar[k] ??= i.message;
   }
   return { ok: false as const, hatalar };
+}
+
+/** DB'nin reddettiği yazımı (23514) kullanıcıya anlaşılır hataya çevir. PostgREST kısıt adını her zaman
+ *  iletmediği için sınır tetikleyicisinin (trg_25_properties_guard) Türkçe mesajlarına bakılır. */
+const DB_MESAJ_ALANI: [string, string][] = [
+  ["Brüt alan en az", "gross_area_m2"],
+  ["Net alan en az", "net_area_m2"],
+  ["bina yaşı en fazla", "building_age"],
+  ["properties_street_name_chk", "street_name"],
+];
+export type TasinmazHataDurumu = { hatalar?: Record<string, string>; mesaj?: string };
+export function dbKisitHatasi(e: { message?: string; details?: string | null } | null): TasinmazHataDurumu {
+  const metin = `${e?.message ?? ""} ${e?.details ?? ""}`;
+  if (metin.includes("konumu kayıttan sonra") || metin.includes("properties_location_immutable")) {
+    return { mesaj: "Taşınmazın konumu kayıttan sonra değiştirilemez. Farklı bir adres için yeni taşınmaz ekleyin." };
+  }
+  for (const [parca, alan] of DB_MESAJ_ALANI) {
+    if (metin.includes(parca)) {
+      const m = alan === "street_name" ? "Sokak adı en fazla 100 karakter olabilir." : (e?.message ?? "Değer kabul edilmedi.");
+      return { hatalar: { [alan]: m }, mesaj: "Lütfen işaretli alanları düzeltin." };
+    }
+  }
+  return { mesaj: "Girilen değerlerden biri kabul edilmedi. Alanları kontrol edin." };
 }

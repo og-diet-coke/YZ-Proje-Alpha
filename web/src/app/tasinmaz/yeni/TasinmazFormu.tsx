@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState } from "react";
 import type { TasinmazFormDurumu } from "./actions";
 import { Alan, Bildirim } from "@/components/Alan";
+import { EN_AZ_BRUT_M2, EN_AZ_NET_M2 } from "@/lib/tasinmaz-sema";
 import { KonumSecici, type KonumBaslangici } from "@/components/KonumSecici";
 
 export type TurSecenegi = { code: string; ad: string; katUygulanir: boolean };
@@ -12,6 +13,9 @@ export type TasinmazBaslangici = {
   title: string | null;
   property_type_code: string | null;
   konum: KonumBaslangici | null;
+  /** Düzenlemede konum kilitli: yalnızca gösterilir (adres değişirse başka taşınmazdır). */
+  konumMetni?: string | null;
+  street_name: string | null;
   gross_area_m2: number | null;
   net_area_m2: number | null;
   building_age: number | null;
@@ -75,7 +79,28 @@ export function TasinmazFormu({
           </select>
         </Alan>
 
-        <KonumSecici hatalar={h} baslangic={baslangic?.konum ?? undefined} />
+        {baslangic?.konum ? (
+          <div>
+            <p className="etiket">Konum</p>
+            <p className="mt-1 rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm">
+              {baslangic.konumMetni ?? "Kayıtlı konum"}
+            </p>
+            <p className="mt-1 text-xs text-stone-500">
+              Konum kayıttan sonra değiştirilemez. Farklı bir adres için yeni taşınmaz ekleyin.
+            </p>
+            <input type="hidden" name="province_id" value={baslangic.konum.il} />
+            <input type="hidden" name="district_id" value={baslangic.konum.ilce} />
+            <input type="hidden" name="neighborhood_id" value={baslangic.konum.mahalle} />
+          </div>
+        ) : (
+          <KonumSecici hatalar={h} />
+        )}
+
+        <Alan ad="street_name" etiket="Sokak / cadde (isteğe bağlı)" hata={h.street_name}
+          aciklama="Kapı ve daire numarası yazmayın. Şimdilik fiyatı etkilemez; yalnızca sizin hesabınızda görünür.">
+          <input id="street_name" name="street_name" maxLength={100} className="girdi" autoComplete="off"
+            defaultValue={baslangic?.street_name ?? undefined} placeholder="ör. Kıbrıs Şehitleri Caddesi" />
+        </Alan>
       </section>
 
       <section className="kart space-y-4">
@@ -86,14 +111,14 @@ export function TasinmazFormu({
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Alan ad="gross_area_m2" etiket="Brüt alan (m²)" hata={h.gross_area_m2} aciklama="Tapudaki / ortak alanlar dahil alan.">
-            <input id="gross_area_m2" name="gross_area_m2" defaultValue={d(baslangic?.gross_area_m2)} type="number" inputMode="decimal" min={1} step="0.01" className="girdi" />
+          <Alan ad="gross_area_m2" etiket="Brüt alan (m²)" hata={h.gross_area_m2} aciklama={`Tapudaki / ortak alanlar dahil alan. En az ${EN_AZ_BRUT_M2} m².`}>
+            <input id="gross_area_m2" name="gross_area_m2" defaultValue={d(baslangic?.gross_area_m2)} type="number" inputMode="decimal" min={EN_AZ_BRUT_M2} step="0.01" className="girdi" />
           </Alan>
-          <Alan ad="net_area_m2" etiket="Net alan (m²)" hata={h.net_area_m2} aciklama="Duvarlar içindeki kullanım alanı.">
-            <input id="net_area_m2" name="net_area_m2" defaultValue={d(baslangic?.net_area_m2)} type="number" inputMode="decimal" min={1} step="0.01" className="girdi" />
+          <Alan ad="net_area_m2" etiket="Net alan (m²)" hata={h.net_area_m2} aciklama={`Duvarlar içindeki kullanım alanı. En az ${EN_AZ_NET_M2} m².`}>
+            <input id="net_area_m2" name="net_area_m2" defaultValue={d(baslangic?.net_area_m2)} type="number" inputMode="decimal" min={EN_AZ_NET_M2} step="0.01" className="girdi" />
           </Alan>
-          <Alan ad="building_age" etiket="Bina yaşı" hata={h.building_age} aciklama="Yeni bina için 0.">
-            <input id="building_age" name="building_age" defaultValue={d(baslangic?.building_age)} type="number" inputMode="numeric" min={0} max={250} className="girdi" />
+          <Alan ad="building_age" etiket="Bina yaşı" hata={h.building_age} aciklama="Yeni bina için 0. En fazla 100; tarihi yapı stoku olan bazı illerde (ör. İstanbul, İzmir) 150.">
+            <input id="building_age" name="building_age" defaultValue={d(baslangic?.building_age)} type="number" inputMode="numeric" min={0} max={150} className="girdi" />
           </Alan>
           <Alan ad="building_total_floors" etiket="Binanın kat sayısı" hata={h.building_total_floors}>
             <input id="building_total_floors" name="building_total_floors" defaultValue={d(baslangic?.building_total_floors)} type="number" inputMode="numeric" min={1} max={150} className="girdi" />

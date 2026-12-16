@@ -4,7 +4,7 @@ import { z } from "zod";
 export const TELEFON_DESENI = /^\+?[0-9 ()-]{7,20}$/;
 
 export const kayitSema = z.object({
-  full_name: z.string().trim().min(2, "Ad soyad en az 2 karakter olmalı.").max(100, "Ad soyad çok uzun."),
+  full_name: z.string().trim().min(2, "Ad Soyad en az 2 karakter olmalı.").max(100, "Ad Soyad çok uzun."),
   email: z.string().trim().toLowerCase().email("Geçerli bir e-posta adresi girin."),
   phone: z
     .string()

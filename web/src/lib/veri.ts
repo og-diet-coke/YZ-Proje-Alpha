@@ -13,6 +13,7 @@ export type TasinmazSatiri = {
   title: string | null;
   property_type_code: string | null;
   neighborhood_id: number;
+  street_name: string | null;
   district_id: number | null;
   province_id: number | null;
   attributes: Record<string, unknown> | null;
@@ -44,7 +45,7 @@ export type TahminSatiri = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const TASINMAZ_ALANLARI =
-  "id, title, property_type_code, neighborhood_id, district_id, province_id, attributes, gross_area_m2, net_area_m2, building_age, floor, building_total_floors, missing_fields, completeness, created_at, updated_at";
+  "id, title, property_type_code, neighborhood_id, street_name, district_id, province_id, attributes, gross_area_m2, net_area_m2, building_age, floor, building_total_floors, missing_fields, completeness, created_at, updated_at";
 const TAHMIN_ALANLARI = "id, property_id, model_version_id, predicted_price, price_lower, price_upper, confidence_level, warnings, created_at";
 
 /** numeric sütunlar PostgREST'ten metin gelebilir → sayıya çevir. */

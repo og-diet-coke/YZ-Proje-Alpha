@@ -98,7 +98,7 @@ export function TahminPaneli(p: {
         </div>
       )}
 
-      {!bekliyor && hata && <SonucDurumu sonuc={hata} adlar={p.adlar} />}
+      {!bekliyor && hata && <SonucDurumu sonuc={hata} adlar={p.adlar} propertyId={p.propertyId} />}
 
       {!bekliyor && p.ayni && !hata && (
         <Bildirim tur="bilgi">
@@ -127,7 +127,7 @@ export function TahminPaneli(p: {
   );
 }
 
-function SonucDurumu({ sonuc, adlar }: { sonuc: TahminSonucu; adlar: GorunenAdlar }) {
+function SonucDurumu({ sonuc, adlar, propertyId }: { sonuc: TahminSonucu; adlar: GorunenAdlar; propertyId: string }) {
   switch (sonuc.durum) {
     case "tamam":
       return <TahminGorunumu t={sonuc.tahmin} adlar={adlar} />;
@@ -146,7 +146,8 @@ function SonucDurumu({ sonuc, adlar }: { sonuc: TahminSonucu; adlar: GorunenAdla
     case "gecersiz":
       return (
         <Bildirim tur="hata">
-          Taşınmaz bilgileri hesaplama için uygun değil{sonuc.hatalar.length ? `: ${sonuc.hatalar.join("; ")}` : "."}
+          Taşınmaz bilgileri hesaplama için uygun değil{sonuc.hatalar.length ? `: ${sonuc.hatalar.join("; ")}` : "."}{" "}
+          <Link href={`/tasinmaz/${propertyId}/duzenle`} className="underline">Bilgileri düzenleyin</Link>.
         </Bildirim>
       );
     case "hizmet_yok":
