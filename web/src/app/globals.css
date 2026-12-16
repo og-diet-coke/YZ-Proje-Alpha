@@ -141,3 +141,162 @@ html[data-tema="retro"] .alt-bant::after {
   content: "★ Bu site en iyi 1024×768 çözünürlükte görüntülenir ★";
   display: block; margin-top: 0.5rem; text-align: center; font-size: 0.7rem; color: #808080; letter-spacing: 0.05em;
 }
+
+/* =============================== SOFT CLUB ================================
+ * Gen X soft club (1998–2003 dolayı): buzlu/yarı saydam plastik, açık gök mavisi ve gümüş, yumuşak parıltı,
+ * geniş harf aralıklı ince yazı, küçük harfli menü. Sakin ve havadar. Yazı tipleri: Michroma (logo/başlık), Manrope. */
+html[data-tema="softclub"] {
+  --zemin: #e9f2f8;
+  --metin: #23384a;
+  --color-yuzey: rgb(255 255 255 / 0.62);
+  --color-marka-ust: #ffffff;
+  --color-stone-50: #f3f8fb; --color-stone-100: #e6eff5; --color-stone-200: #cfdde8; --color-stone-300: #b3c6d6;
+  --color-stone-400: #8ea6ba; --color-stone-500: #637b90; --color-stone-600: #4c6377; --color-stone-700: #384e62;
+  --color-stone-800: #283b4d; --color-stone-900: #1c2b3a;
+  --color-marka-50: #e4f3fb; --color-marka-100: #c5e5f4; --color-marka-600: #3a97c8; --color-marka-700: #1f6f9c; --color-marka-800: #17577b;
+  --font-sans: var(--yt-manrope), "Helvetica Neue", Arial, sans-serif;
+  accent-color: #3a97c8;
+}
+html[data-tema="softclub"] body {
+  font-family: var(--yt-manrope), "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: 0.01em;
+  background:
+    radial-gradient(circle at 12% 18%, rgb(255 255 255 / 0.9) 0 3px, transparent 4px),
+    radial-gradient(circle at 78% 26%, rgb(255 255 255 / 0.7) 0 6px, transparent 7px),
+    radial-gradient(circle at 64% 82%, rgb(255 255 255 / 0.6) 0 10px, transparent 11px),
+    radial-gradient(circle at 30% 70%, rgb(255 255 255 / 0.5) 0 2px, transparent 3px),
+    radial-gradient(ellipse at 15% -10%, #ffffff 0%, transparent 55%),
+    radial-gradient(ellipse at 95% 5%, #cde9f6 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 120%, #bcd9ea 0%, transparent 60%),
+    linear-gradient(180deg, #f1f7fb 0%, #dfecf4 55%, #d2e3ee 100%);
+  background-attachment: fixed;
+}
+html[data-tema="softclub"] h1,
+html[data-tema="softclub"] .logo {
+  font-family: var(--yt-michroma), "Eurostile", "Helvetica Neue", sans-serif;
+  font-weight: 400; letter-spacing: 0.04em; color: #2a5f84;
+}
+html[data-tema="softclub"] h2 { font-weight: 600; letter-spacing: 0.04em; color: #2a5f84; }
+html[data-tema="softclub"] .ust-bant {
+  background: rgb(255 255 255 / 0.55);
+  backdrop-filter: blur(12px) saturate(140%); -webkit-backdrop-filter: blur(12px) saturate(140%);
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, #9fc8de 20%, #ffffff 50%, #9fc8de 80%, transparent) 1;
+}
+html[data-tema="softclub"] .ust-bant .logo { text-transform: lowercase; font-size: 1rem; }
+html[data-tema="softclub"] .ust-bant .logo::after { content: " ◦"; color: #7cc4e6; }
+html[data-tema="softclub"] .ust-bant nav > div { text-transform: lowercase; letter-spacing: 0.08em; }
+html[data-tema="softclub"] .kart {
+  border-radius: 1.25rem;
+  border: 1px solid rgb(255 255 255 / 0.9);
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.78), rgb(235 245 251 / 0.5));
+  backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 10px 30px rgb(60 110 150 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.95);
+}
+html[data-tema="softclub"] .girdi {
+  border-radius: 0.75rem; border-color: #c4d8e6; background: rgb(255 255 255 / 0.75);
+}
+html[data-tema="softclub"] .girdi:focus { border-color: #7cc4e6; box-shadow: 0 0 0 4px rgb(124 196 230 / 0.25); }
+html[data-tema="softclub"] .dugme,
+html[data-tema="softclub"] .dugme-ikincil,
+html[data-tema="softclub"] .dugme-tehlike { border-radius: 999px; text-transform: lowercase; letter-spacing: 0.08em; }
+html[data-tema="softclub"] .dugme {
+  background: linear-gradient(180deg, #a6dbf1 0%, #5fb3dc 48%, #3d9bcc 52%, #6cc0e4 100%);
+  border: 1px solid #5aa9d3;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.75), 0 4px 14px rgb(58 151 200 / 0.3);
+  text-shadow: 0 1px 1px rgb(20 80 120 / 0.35);
+}
+html[data-tema="softclub"] .dugme:hover:not(:disabled) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.75), 0 0 0 4px rgb(124 196 230 / 0.25), 0 6px 18px rgb(58 151 200 / 0.4); }
+html[data-tema="softclub"] .dugme-ikincil {
+  background: linear-gradient(180deg, #ffffff, #e2eff7); border-color: #b9d4e5; color: #1f6f9c;
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 8px rgb(60 110 150 / 0.1);
+}
+html[data-tema="softclub"] .alt-bant { text-transform: lowercase; letter-spacing: 0.08em; }
+html[data-tema="softclub"] .alt-bant::after {
+  content: "◦ ◦ ◦  sessiz bir oda, yumuşak bir ışık  ◦ ◦ ◦";
+  display: block; margin-top: 0.75rem; text-align: center; font-size: 0.7rem; color: #8ea6ba; letter-spacing: 0.2em;
+}
+
+/* ================================== Y2K ===================================
+ * Y2K fütürizmi (1997–2002): koyu "siber uzay" zemini ve ızgara, neon camgöbeği/eflatun ışıltı, krom düğmeler,
+ * yanardöner (iridescent) başlıklar. Karanlık temadaki gibi palet ters çevrilir. Yazı tipleri: Audiowide, Exo 2. */
+html[data-tema="y2k"] {
+  color-scheme: dark;
+  --zemin: #07061a;
+  --metin: #e9ecff;
+  --color-yuzey: #110f33;
+  --color-marka-ust: #0b0a1f;
+  --color-stone-50: #16143a; --color-stone-100: #1c1a46; --color-stone-200: #2c2a66; --color-stone-300: #3d3b80;
+  --color-stone-400: #7b7cba; --color-stone-500: #a6a9da; --color-stone-600: #c2c5ec; --color-stone-700: #d7daf6;
+  --color-stone-800: #e8eaff; --color-stone-900: #f4f5ff;
+  --color-marka-50: #0e2343; --color-marka-100: #173a63; --color-marka-600: #39d5ff; --color-marka-700: #7fe9ff; --color-marka-800: #b5f3ff;
+  --color-rose-50: #3a1236; --color-rose-200: #6b2463; --color-rose-300: #8a2f80; --color-rose-700: #ff9df0; --color-rose-800: #ffc6f6; --color-rose-900: #ffe3fb;
+  --color-red-50: #3a1525; --color-red-200: #6b2640; --color-red-700: #ff9db8; --color-red-800: #ffc6d6;
+  --color-amber-50: #2f2710; --color-amber-100: #463a14; --color-amber-200: #6b5a1c; --color-amber-900: #fff3a8;
+  --color-emerald-50: #0c2c2a; --color-emerald-200: #1b5a52; --color-emerald-700: #9dffcf; --color-emerald-900: #c8ffe4;
+  --color-sky-50: #0d2440; --color-sky-200: #1c4670; --color-sky-900: #c9f6ff;
+  --font-sans: var(--yt-exo2), "Trebuchet MS", Verdana, sans-serif;
+  accent-color: #39d5ff;
+}
+html[data-tema="y2k"] body {
+  font-family: var(--yt-exo2), "Trebuchet MS", Verdana, sans-serif;
+  background:
+    radial-gradient(ellipse at 10% -5%, rgb(255 79 216 / 0.28), transparent 45%),
+    radial-gradient(ellipse at 90% 5%, rgb(57 213 255 / 0.24), transparent 45%),
+    radial-gradient(ellipse at 50% 110%, rgb(120 90 255 / 0.3), transparent 55%),
+    linear-gradient(rgb(130 150 255 / 0.09) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgb(130 150 255 / 0.09) 1px, transparent 1px) 0 0 / 44px 44px,
+    #07061a;
+  background-attachment: fixed;
+}
+html[data-tema="y2k"] h1,
+html[data-tema="y2k"] h2,
+html[data-tema="y2k"] .logo { font-family: var(--yt-audiowide), var(--yt-exo2), sans-serif; font-weight: 400; letter-spacing: 0.03em; }
+html[data-tema="y2k"] h1 {
+  background: linear-gradient(90deg, #c9f6ff, #ff9df0 30%, #fff3a8 55%, #9dffcf 80%, #c9f6ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  width: fit-content; max-width: 100%; /* geçiş yazının kendi genişliğine yayılsın */
+  filter: drop-shadow(0 0 10px rgb(57 213 255 / 0.35));
+}
+html[data-tema="y2k"] h2 { color: #c9f6ff; }
+html[data-tema="y2k"] .ust-bant {
+  background: linear-gradient(180deg, rgb(25 22 70 / 0.9), rgb(10 9 32 / 0.85));
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, #39d5ff, #ff4fd8, #fff3a8, #39d5ff) 1;
+}
+html[data-tema="y2k"] .ust-bant .logo {
+  text-transform: uppercase; letter-spacing: 0.12em;
+  background: linear-gradient(180deg, #ffffff 0%, #c3cbe0 42%, #5d6784 50%, #dfe6f5 72%, #ffffff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+html[data-tema="y2k"] .ust-bant .logo::before { content: "✦ "; color: #ff4fd8; -webkit-text-fill-color: #ff4fd8; }
+html[data-tema="y2k"] .kart {
+  border-radius: 1.1rem; border: 1px solid transparent;
+  background:
+    linear-gradient(160deg, #15133d, #0d0b2b) padding-box,
+    linear-gradient(135deg, #39d5ff, #ff4fd8 45%, #c3cbe0 75%, #39d5ff) border-box;
+  box-shadow: 0 0 22px rgb(57 213 255 / 0.14), 0 0 40px rgb(255 79 216 / 0.08);
+}
+html[data-tema="y2k"] .girdi { border-radius: 0.6rem; background: #0c0a28; border-color: #3d3b80; }
+html[data-tema="y2k"] .girdi:focus { border-color: #39d5ff; box-shadow: 0 0 0 3px rgb(57 213 255 / 0.25), 0 0 14px rgb(57 213 255 / 0.35); }
+html[data-tema="y2k"] .dugme,
+html[data-tema="y2k"] .dugme-ikincil,
+html[data-tema="y2k"] .dugme-tehlike { border-radius: 999px; text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.75rem; }
+html[data-tema="y2k"] .dugme {
+  background: linear-gradient(180deg, #ffffff 0%, #dde2ec 38%, #8b93a8 50%, #c6cddc 68%, #f5f7fc 100%);
+  color: #0b0a1f; border: 1px solid #eef1ff;
+  box-shadow: inset 0 1px 0 #ffffff, 0 0 12px rgb(57 213 255 / 0.5);
+}
+html[data-tema="y2k"] .dugme:hover:not(:disabled) { box-shadow: inset 0 1px 0 #ffffff, 0 0 16px rgb(255 79 216 / 0.7); }
+html[data-tema="y2k"] .dugme-ikincil { background: rgb(57 213 255 / 0.06); border-color: #39d5ff; color: #7fe9ff; }
+html[data-tema="y2k"] .dugme-ikincil:hover { background: rgb(57 213 255 / 0.16); box-shadow: 0 0 12px rgb(57 213 255 / 0.4); }
+html[data-tema="y2k"] .dugme-tehlike {
+  background: linear-gradient(180deg, #ffd6f3 0%, #ff6fdf 45%, #b0128f 55%, #ff8fe6 100%);
+  border: 1px solid #ffc6f6; color: #ffffff; text-shadow: 0 1px 2px rgb(80 0 60 / 0.6);
+}
+html[data-tema="y2k"] .alt-bant::after {
+  content: "✦ Y2K uyumludur · milenyum hatasına karşı test edilmiştir ✦";
+  display: block; margin-top: 0.75rem; text-align: center; font-size: 0.7rem; letter-spacing: 0.15em;
+  color: #7b7cba; text-transform: uppercase;
+}

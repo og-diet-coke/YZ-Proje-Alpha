@@ -4,7 +4,15 @@ import { cikisYap } from "./auth-actions";
 import { cookies } from "next/headers";
 import { oturumKullanicisi } from "@/lib/oturum";
 import { TEMA_CEREZI, YAZI_CEREZI, temaCoz, yaziCoz } from "@/lib/gorunum";
+import { Audiowide, Exo_2, Manrope, Michroma } from "next/font/google";
 import "./globals.css";
+
+// Tema yazı tipleri: preload kapalı → yalnızca o temayı seçen tarayıcı indirir (CSS'te kullanılınca).
+const michroma = Michroma({ weight: "400", subsets: ["latin", "latin-ext"], variable: "--yt-michroma", preload: false, display: "swap" });
+const manrope = Manrope({ subsets: ["latin", "latin-ext"], variable: "--yt-manrope", preload: false, display: "swap" });
+const audiowide = Audiowide({ weight: "400", subsets: ["latin", "latin-ext"], variable: "--yt-audiowide", preload: false, display: "swap" });
+const exo2 = Exo_2({ subsets: ["latin", "latin-ext"], variable: "--yt-exo2", preload: false, display: "swap" });
+const temaYazilari = [michroma, manrope, audiowide, exo2].map((f) => f.variable).join(" ");
 
 export const metadata: Metadata = {
   title: { default: "Alpha Emlak — Fiyat önerisi", template: "%s · Alpha Emlak" },
@@ -14,7 +22,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [kullanici, c] = await Promise.all([oturumKullanicisi(), cookies()]);
   return (
-    <html lang="tr" data-tema={temaCoz(c.get(TEMA_CEREZI)?.value)} data-yazi={yaziCoz(c.get(YAZI_CEREZI)?.value)}>
+    <html lang="tr" className={temaYazilari} data-tema={temaCoz(c.get(TEMA_CEREZI)?.value)} data-yazi={yaziCoz(c.get(YAZI_CEREZI)?.value)}>
       {/* suppressHydrationWarning: bazı tarayıcı eklentileri <body>'ye sınıf ekliyor (ör. "vc-init"); yalnızca bu etiketi etkiler */}
       <body className="min-h-screen antialiased" suppressHydrationWarning>
         <header className="ust-bant border-b border-stone-200 bg-yuzey">

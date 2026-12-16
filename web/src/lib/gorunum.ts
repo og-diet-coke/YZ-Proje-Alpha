@@ -1,10 +1,12 @@
 /** Görünüm tercihleri (tema + yazı boyutu). Çerezde tutulur → sunucu <html>'e doğru özniteliği yazar, sayfa
  *  yüklenirken renk "yanıp sönmez". Kişisel veri değildir; yalnızca bu tarayıcıda geçerlidir. */
 export const TEMALAR = [
-  { deger: "acik", ad: "Açık", aciklama: "Varsayılan görünüm." },
-  { deger: "karanlik", ad: "Karanlık", aciklama: "Koyu zemin, açık yazı. Gece kullanımı için." },
-  { deger: "sistem", ad: "Cihaza göre", aciklama: "Cihazınız karanlık moddaysa karanlık, değilse açık." },
-  { deger: "retro", ad: "Retro", aciklama: "2000'lerin başındaki sitelerin görünümü." },
+  { deger: "acik", ad: "Açık", aciklama: "Varsayılan görünüm.", renkler: ["#f7f8f7", "#ffffff", "#1f6f5f"] },
+  { deger: "karanlik", ad: "Karanlık", aciklama: "Koyu zemin, açık yazı. Gece kullanımı için.", renkler: ["#141211", "#1f1c1a", "#6cc9b3"] },
+  { deger: "sistem", ad: "Cihaza göre", aciklama: "Cihazınız karanlık moddaysa karanlık, değilse açık.", renkler: ["#f7f8f7", "#141211", "#1f6f5f"] },
+  { deger: "retro", ad: "Retro", aciklama: "2000'lerin başındaki sitelerin görünümü.", renkler: ["#d4d0c8", "#0a246a", "#ece9d8"] },
+  { deger: "softclub", ad: "Soft club", aciklama: "Gen X soft club: buzlu cam, açık mavi ve gümüş; sakin, 2000 dolayı elektronik havası.", renkler: ["#e9f2f8", "#ffffff", "#3a97c8"] },
+  { deger: "y2k", ad: "Y2K", aciklama: "Y2K fütürizmi: krom düğmeler, yanardöner başlıklar, neon ışıklı koyu zemin.", renkler: ["#07061a", "#c9d0de", "#ff4fd8"] },
 ] as const;
 export const YAZI_BOYUTLARI = [
   { deger: "normal", ad: "Normal" },

@@ -26,7 +26,12 @@ export function GorunumAyarlari({ tema, yazi }: { tema: Tema; yazi: YaziBoyutu }
               <input type="radio" name="tema" value={x.deger} checked={t === x.deger} className="mt-1"
                 onChange={() => { setT(x.deger); document.documentElement.dataset.tema = x.deger; cerezYaz(TEMA_CEREZI, x.deger); }} />
               <span>
-                <span className="font-medium">{x.ad}</span>
+                <span className="flex items-center gap-2 font-medium">
+                  {x.ad}
+                  <span aria-hidden className="flex overflow-hidden rounded-full border border-stone-300">
+                    {x.renkler.map((r) => <span key={r} className="h-3 w-3" style={{ background: r }} />)}
+                  </span>
+                </span>
                 <span className="block text-stone-500">{x.aciklama}</span>
               </span>
             </label>
