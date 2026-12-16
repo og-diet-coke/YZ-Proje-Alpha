@@ -355,7 +355,7 @@ html[data-tema="cember"] .alt-bant::after {
 /* ============================== PİKSEL HABER ==============================
  * Wired News (2002) esinli: sol kenarda camgöbeği/siyah şerit, siyah üst bant ve sarı alt çizgi, sarı kutulu
  * piksel logo, hap biçimli menü sekmeleri, kart başlıklarında camgöbeği şerit, kesik çizgili kutular, mavi
- * altı çizili başlık bağlantıları. Silkscreen (piksel) + Verdana. */
+ * altı çizili başlık bağlantıları. Tiny5 (piksel) + Verdana. */
 html[data-tema="piksel"] {
   --zemin: #ffffff;
   --metin: #000000;
@@ -378,7 +378,7 @@ html[data-tema="piksel"] .ust-bant {
   border-bottom: 8px solid #ffcc00;
 }
 html[data-tema="piksel"] .ust-bant .logo {
-  font-family: var(--yt-silkscreen), "Courier New", monospace; font-weight: 700; text-transform: uppercase;
+  font-family: var(--yt-piksel), "Courier New", monospace; font-weight: 700; text-transform: uppercase;
   background: #ffcc00; color: #000000; border: 2px solid #000000; border-radius: 6px;
   padding: 0.1rem 0.6rem; box-shadow: 0 0 0 2px #ffcc00; letter-spacing: 0.02em;
 }
@@ -390,7 +390,7 @@ html[data-tema="piksel"] .ust-bant button {
 html[data-tema="piksel"] .ust-bant a:not(.dugme):not(.logo):hover,
 html[data-tema="piksel"] .ust-bant button:hover { background: #000000; color: #ffffff; outline: 1px solid #ffffff; }
 html[data-tema="piksel"] h1 {
-  font-family: var(--yt-silkscreen), "Courier New", monospace; font-weight: 400; text-transform: uppercase;
+  font-family: var(--yt-piksel), "Courier New", monospace; font-weight: 400; text-transform: uppercase;
   letter-spacing: 0.02em; color: #000000;
 }
 html[data-tema="piksel"] h1::before {

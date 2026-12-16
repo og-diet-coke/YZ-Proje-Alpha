@@ -4,7 +4,7 @@ import { cikisYap } from "./auth-actions";
 import { cookies } from "next/headers";
 import { oturumKullanicisi } from "@/lib/oturum";
 import { TEMA_CEREZI, YAZI_CEREZI, temaCoz, yaziCoz } from "@/lib/gorunum";
-import { Audiowide, Barlow, Exo_2, Fraunces, Manrope, Michroma, Silkscreen } from "next/font/google";
+import { Audiowide, Barlow, Exo_2, Fraunces, Manrope, Michroma, Tiny5 } from "next/font/google";
 import "./globals.css";
 
 // Tema yazı tipleri: preload kapalı → yalnızca o temayı seçen tarayıcı indirir (CSS'te kullanılınca).
@@ -13,9 +13,10 @@ const manrope = Manrope({ subsets: ["latin", "latin-ext"], variable: "--yt-manro
 const audiowide = Audiowide({ weight: "400", subsets: ["latin", "latin-ext"], variable: "--yt-audiowide", preload: false, display: "swap" });
 const exo2 = Exo_2({ subsets: ["latin", "latin-ext"], variable: "--yt-exo2", preload: false, display: "swap" });
 const barlow = Barlow({ weight: ["400", "500", "600"], subsets: ["latin", "latin-ext"], variable: "--yt-barlow", preload: false, display: "swap" });
-const silkscreen = Silkscreen({ weight: ["400", "700"], subsets: ["latin", "latin-ext"], variable: "--yt-silkscreen", preload: false, display: "swap" });
+// Piksel yazı tipi: Silkscreen'de İ Ğ Ş ı ğ ş yok ("latin-ext" alt kümesi Türkçe'yi garanti etmiyor) → Tiny5.
+const tiny5 = Tiny5({ subsets: ["latin", "latin-ext"], variable: "--yt-piksel", preload: false, display: "swap" });
 const fraunces = Fraunces({ subsets: ["latin", "latin-ext"], axes: ["SOFT", "WONK"], variable: "--yt-fraunces", preload: false, display: "swap" });
-const temaYazilari = [michroma, manrope, audiowide, exo2, barlow, silkscreen, fraunces].map((f) => f.variable).join(" ");
+const temaYazilari = [michroma, manrope, audiowide, exo2, barlow, tiny5, fraunces].map((f) => f.variable).join(" ");
 
 export const metadata: Metadata = {
   title: { default: "Alpha Emlak — Fiyat önerisi", template: "%s · Alpha Emlak" },
