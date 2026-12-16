@@ -300,3 +300,184 @@ html[data-tema="y2k"] .alt-bant::after {
   display: block; margin-top: 0.75rem; text-align: center; font-size: 0.7rem; letter-spacing: 0.15em;
   color: #7b7cba; text-transform: uppercase;
 }
+
+/* ============================== MAVİ ÇEMBER ===============================
+ * Low Culture (2002) esinli: düz açık mavi zemin, sayfayı çevreleyen ince beyaz çerçeve, el çizimi gibi
+ * üst üste halkalar (SVG), harf aralığı açık büyük harfler, kahverengi-turuncu küçük başlıklar. Barlow (DIN benzeri).
+ * Not: özgün sitedeki beyaz-üstüne-açık-mavi düşük kontrastlı; burada gövde metni koyu lacivert tutuldu. */
+html[data-tema="cember"] {
+  --zemin: #99ccff;
+  --metin: #0f2f57;
+  --color-yuzey: rgb(255 255 255 / 0.16);
+  --color-marka-ust: #1d5fa8;
+  --color-stone-50: #b0d7ff; --color-stone-100: #a6d1ff; --color-stone-200: #e6f2ff; --color-stone-300: #ffffff;
+  --color-stone-400: #4d7db3; --color-stone-500: #285688; --color-stone-600: #1f4a78; --color-stone-700: #183d66;
+  --color-stone-800: #123257; --color-stone-900: #0c2645;
+  --color-marka-50: #c2e0ff; --color-marka-100: #ffffff; --color-marka-600: #ffffff; --color-marka-700: #0b3d7a; --color-marka-800: #0b3d7a;
+  --font-sans: var(--yt-barlow), "DIN", "Helvetica Neue", Arial, sans-serif;
+  accent-color: #1d5fa8;
+}
+html[data-tema="cember"] body {
+  font-family: var(--yt-barlow), "DIN", "Helvetica Neue", Arial, sans-serif;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 240'><g fill='none' stroke-linecap='round'><ellipse cx='112' cy='106' rx='96' ry='92' stroke='%23b8e4ec' stroke-width='16' stroke-opacity='.55'/><ellipse cx='118' cy='112' rx='106' ry='102' stroke='white' stroke-width='9' stroke-dasharray='560 90' transform='rotate(-8 118 112)'/><ellipse cx='140' cy='118' rx='104' ry='98' stroke='white' stroke-width='4' stroke-opacity='.9' stroke-dasharray='420 200' transform='rotate(40 140 118)'/><ellipse cx='130' cy='108' rx='90' ry='86' stroke='%23d6f1f5' stroke-width='3' stroke-opacity='.8' stroke-dasharray='300 120' transform='rotate(-30 130 108)'/></g></svg>") no-repeat right max(1rem, calc(50% - 26rem)) top 4.5rem / min(300px, 60vw),
+    #99ccff;
+}
+html[data-tema="cember"] main {
+  border: 1px solid #ffffff; margin: 1rem auto 1.5rem; width: calc(100% - 1.5rem);
+}
+html[data-tema="cember"] .ust-bant { background: transparent; border: 0; }
+html[data-tema="cember"] .ust-bant .logo,
+html[data-tema="cember"] .ust-bant a:not(.dugme),
+html[data-tema="cember"] .ust-bant button { color: #ffffff !important; text-transform: uppercase; letter-spacing: 0.18em; font-weight: 500; }
+html[data-tema="cember"] .ust-bant .logo { font-size: 1rem; }
+html[data-tema="cember"] .ust-bant .logo::after { content: ".COM"; display: block; text-align: right; font-size: 0.85em; line-height: 1.1; }
+html[data-tema="cember"] h1 { color: #ffffff; text-transform: uppercase; letter-spacing: 0.14em; font-weight: 500; }
+html[data-tema="cember"] h2,
+html[data-tema="cember"] .etiket { color: #a0613a; text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.75rem; font-weight: 600; }
+html[data-tema="cember"] .kart { border-radius: 0; border: 1px solid rgb(255 255 255 / 0.85); box-shadow: none; }
+html[data-tema="cember"] .girdi { border-radius: 0; border-color: #ffffff; background: rgb(255 255 255 / 0.88); color: #0f2f57; }
+html[data-tema="cember"] .girdi:focus { border-color: #ffffff; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.5); }
+html[data-tema="cember"] .dugme,
+html[data-tema="cember"] .dugme-ikincil,
+html[data-tema="cember"] .dugme-tehlike { border-radius: 0; text-transform: uppercase; letter-spacing: 0.18em; font-size: 0.75rem; font-weight: 500; box-shadow: none; }
+html[data-tema="cember"] .dugme { background: #ffffff; color: #1d5fa8; border: 1px solid #ffffff; }
+html[data-tema="cember"] .dugme:hover:not(:disabled) { background: transparent; color: #ffffff; }
+html[data-tema="cember"] .dugme-ikincil { background: transparent; border-color: #ffffff; color: #0f2f57; }
+html[data-tema="cember"] .dugme-ikincil:hover { background: rgb(255 255 255 / 0.25); }
+html[data-tema="cember"] .alt-bant { text-transform: uppercase; letter-spacing: 0.16em; color: #ffffff; }
+html[data-tema="cember"] .alt-bant a { color: #ffffff; }
+html[data-tema="cember"] .alt-bant::after {
+  content: "(daha fazla bilgi, gösterim, şaşkınlık)";
+  display: block; margin-top: 0.75rem; text-transform: none; letter-spacing: 0.2em; color: #ffffff;
+}
+
+/* ============================== PİKSEL HABER ==============================
+ * Wired News (2002) esinli: sol kenarda camgöbeği/siyah şerit, siyah üst bant ve sarı alt çizgi, sarı kutulu
+ * piksel logo, hap biçimli menü sekmeleri, kart başlıklarında camgöbeği şerit, kesik çizgili kutular, mavi
+ * altı çizili başlık bağlantıları. Silkscreen (piksel) + Verdana. */
+html[data-tema="piksel"] {
+  --zemin: #ffffff;
+  --metin: #000000;
+  --color-marka-50: #e6f7f7; --color-marka-100: #bfe9e9; --color-marka-600: #009999; --color-marka-700: #3366cc; --color-marka-800: #1a3d80;
+  --font-sans: Verdana, Tahoma, Geneva, "DejaVu Sans", sans-serif;
+  accent-color: #009999;
+}
+html[data-tema="piksel"] body {
+  font-family: Verdana, Tahoma, Geneva, "DejaVu Sans", sans-serif;
+  padding-left: 12px;
+  background:
+    repeating-linear-gradient(180deg, #009999 0 7px, #000000 7px 10px) left top / 12px 100% repeat-y,
+    #ffffff;
+}
+html[data-tema="piksel"] .ust-bant {
+  background:
+    linear-gradient(90deg, rgb(0 153 153 / 0.3) 1px, transparent 1px) 0 0 / 9px 9px,
+    linear-gradient(rgb(0 153 153 / 0.3) 1px, transparent 1px) 0 0 / 9px 9px,
+    #000000;
+  border-bottom: 8px solid #ffcc00;
+}
+html[data-tema="piksel"] .ust-bant .logo {
+  font-family: var(--yt-silkscreen), "Courier New", monospace; font-weight: 700; text-transform: uppercase;
+  background: #ffcc00; color: #000000; border: 2px solid #000000; border-radius: 6px;
+  padding: 0.1rem 0.6rem; box-shadow: 0 0 0 2px #ffcc00; letter-spacing: 0.02em;
+}
+html[data-tema="piksel"] .ust-bant a:not(.dugme):not(.logo),
+html[data-tema="piksel"] .ust-bant button {
+  background: #ffffff; color: #000000; border: 1px solid #000000; border-radius: 999px;
+  padding: 0.1rem 0.7rem; font-size: 0.75rem; text-decoration: none;
+}
+html[data-tema="piksel"] .ust-bant a:not(.dugme):not(.logo):hover,
+html[data-tema="piksel"] .ust-bant button:hover { background: #000000; color: #ffffff; outline: 1px solid #ffffff; }
+html[data-tema="piksel"] h1 {
+  font-family: var(--yt-silkscreen), "Courier New", monospace; font-weight: 400; text-transform: uppercase;
+  letter-spacing: 0.02em; color: #000000;
+}
+html[data-tema="piksel"] h1::before {
+  content: "▲"; display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; margin-right: 0.4em;
+  border: 2px solid #000000; border-radius: 50%; font-size: 0.65em; vertical-align: 0.2em; font-family: Arial, sans-serif;
+}
+html[data-tema="piksel"] h2 { font-family: Arial, Helvetica, sans-serif; font-weight: 700; color: #009999; }
+html[data-tema="piksel"] .kart h2 {
+  background: #009999; color: #ffffff; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.02em; padding: 0.15rem 0.5rem;
+}
+html[data-tema="piksel"] .kart { border-radius: 0; border: 1px dashed #999999; box-shadow: none; }
+html[data-tema="piksel"] main a:not(.dugme):not(.dugme-ikincil) { color: #3366cc; font-weight: 700; text-decoration: underline; }
+html[data-tema="piksel"] .girdi { border-radius: 0; border: 1px solid #7a7a7a; box-shadow: inset 1px 1px 0 #c0c0c0; }
+html[data-tema="piksel"] .dugme,
+html[data-tema="piksel"] .dugme-ikincil,
+html[data-tema="piksel"] .dugme-tehlike { border-radius: 0; font-family: Verdana, sans-serif; font-weight: 700; border: 1px solid #000000; box-shadow: none; }
+html[data-tema="piksel"] .dugme { background: #ffcc00; color: #000000; }
+html[data-tema="piksel"] .dugme:hover:not(:disabled) { background: #ffe066; }
+html[data-tema="piksel"] .dugme-ikincil { background: #ffffff; color: #000000; }
+html[data-tema="piksel"] .dugme-ikincil:hover { background: #f2f2f2; }
+html[data-tema="piksel"] .alt-bant { border-top: 1px dashed #999999; padding-top: 0.75rem; color: #333333; }
+html[data-tema="piksel"] .alt-bant a { color: #3366cc; }
+html[data-tema="piksel"] .alt-bant::after {
+  content: "✓ W3C standartlarına uygundur · 800×600 için tasarlanmıştır";
+  display: block; margin-top: 0.5rem; font-size: 0.7rem; color: #009999; font-weight: 700;
+}
+
+/* ============================= SÖRF İSTASYONU =============================
+ * Surfstation (2002) esinli: turkuaz üçgen desenli zemin, koyu lacivert üst bant ve küçük iki satırlı logo,
+ * desenin üstünde beyaz ana pano, kırmızı başlık bandı (yumuşak kalın serif), "›" işaretli küçük büyük harfli
+ * pano başlıkları ve noktalı ayraçlar, kırmızı bağlantılar. Fraunces (SOFT) + Verdana. */
+html[data-tema="sorf"] {
+  --zemin: #4fb3dc;
+  --metin: #333333;
+  --color-stone-400: #a89a88; --color-stone-500: #85786a;
+  --color-marka-50: #fff0eb; --color-marka-100: #ffd6c9; --color-marka-600: #ff3300; --color-marka-700: #e02a00; --color-marka-800: #b32200;
+  --font-sans: Verdana, Tahoma, Geneva, "DejaVu Sans", sans-serif;
+  accent-color: #ff3300;
+}
+html[data-tema="sorf"] body {
+  font-family: Verdana, Tahoma, Geneva, "DejaVu Sans", sans-serif;
+  background-color: #4fb3dc;
+  background-image:
+    linear-gradient(135deg, #86d0ec 25%, transparent 25%),
+    linear-gradient(225deg, #86d0ec 25%, transparent 25%),
+    linear-gradient(45deg, #2f9ccb 25%, transparent 25%),
+    linear-gradient(315deg, #2f9ccb 25%, #4fb3dc 25%);
+  background-size: 26px 26px;
+  background-position: 13px 0, 13px 0, 0 0, 0 0;
+}
+html[data-tema="sorf"] .ust-bant { background: #06161d; border-bottom: 0; }
+html[data-tema="sorf"] .ust-bant .logo { color: #ffffff; text-transform: uppercase; font-size: 1rem; letter-spacing: -0.02em; line-height: 1; }
+html[data-tema="sorf"] .ust-bant .logo::before { content: "••"; color: #ff3300; font-size: 0.6rem; margin-right: 0.25rem; vertical-align: 0.4em; }
+html[data-tema="sorf"] .ust-bant .logo::after {
+  content: "VERİ.FİYATA.DÖNÜŞÜR"; display: block; font-size: 0.55rem; font-weight: 700; letter-spacing: 0.05em; color: #8aa0aa; margin-top: 2px;
+}
+html[data-tema="sorf"] .ust-bant a:not(.dugme):not(.logo),
+html[data-tema="sorf"] .ust-bant button { color: #b8c4c9; text-transform: lowercase; font-size: 0.8rem; }
+html[data-tema="sorf"] .ust-bant a:not(.dugme):not(.logo):hover,
+html[data-tema="sorf"] .ust-bant button:hover { color: #ffffff; }
+html[data-tema="sorf"] main {
+  background: #ffffff; margin: 1.25rem auto; width: calc(100% - 1.5rem);
+  box-shadow: 0 0 0 7px rgb(255 255 255 / 0.4);
+}
+html[data-tema="sorf"] h1 {
+  font-family: var(--yt-fraunces), Georgia, serif; font-weight: 900; font-variation-settings: "SOFT" 100, "WONK" 0;
+  background: #ff2a00; color: #ffffff; padding: 0.35rem 0.75rem; letter-spacing: -0.01em; width: fit-content; max-width: 100%;
+}
+html[data-tema="sorf"] h2 {
+  font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #222222;
+  border-bottom: 1px dotted #9aa5aa; padding-bottom: 0.2rem;
+}
+html[data-tema="sorf"] h2::before { content: "› "; color: #ff3300; }
+html[data-tema="sorf"] .kart { border-radius: 0; border: 1px solid #dcdcdc; box-shadow: none; }
+html[data-tema="sorf"] main a:not(.dugme):not(.dugme-ikincil) { color: #ff3300; text-decoration: underline; }
+html[data-tema="sorf"] .girdi { border-radius: 0; border: 1px solid #7f9db9; font-size: 0.8rem; }
+html[data-tema="sorf"] .dugme,
+html[data-tema="sorf"] .dugme-ikincil,
+html[data-tema="sorf"] .dugme-tehlike { border-radius: 0; font-size: 0.75rem; box-shadow: none; }
+html[data-tema="sorf"] .dugme { background: #ff3300; color: #ffffff; font-weight: 700; }
+html[data-tema="sorf"] .dugme:hover:not(:disabled) { background: #d92b00; }
+html[data-tema="sorf"] .dugme-ikincil { background: linear-gradient(#ffffff, #e6e6e6); border: 1px solid #8c8c8c; color: #000000; font-weight: 400; }
+html[data-tema="sorf"] .alt-bant { background: #06161d; color: #b8c4c9; padding-top: 0.75rem; padding-bottom: 0.75rem; width: calc(100% - 1.5rem); }
+html[data-tema="sorf"] .alt-bant a { color: #ffffff; }
+html[data-tema="sorf"] .alt-bant::after { content: "\"çünkü içerik kraldır\" // 2026 sürümü"; display: block; margin-top: 0.4rem; color: #ff3300; font-weight: 700; }
+html[data-tema="sorf"] h1 * { color: #06161d; }
+/* Mavi çember, dar ekran: halkalar başlığın üstüne binmesin → sayfanın en altına, küçük */
+@media (max-width: 640px) {
+  html[data-tema="cember"] body { background-position: right 1rem bottom 1rem, 0 0; background-size: 140px, auto; padding-bottom: 170px; }
+}

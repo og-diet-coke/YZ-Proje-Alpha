@@ -6,6 +6,9 @@ export const TEMALAR = [
   { deger: "sistem", ad: "Cihaza göre", aciklama: "Cihazınız karanlık moddaysa karanlık, değilse açık.", renkler: ["#f7f8f7", "#141211", "#1f6f5f"] },
   { deger: "retro", ad: "Retro", aciklama: "2000'lerin başındaki sitelerin görünümü.", renkler: ["#d4d0c8", "#0a246a", "#ece9d8"] },
   { deger: "softclub", ad: "Soft club", aciklama: "Gen X soft club: buzlu cam, açık mavi ve gümüş; sakin, 2000 dolayı elektronik havası.", renkler: ["#e9f2f8", "#ffffff", "#3a97c8"] },
+  { deger: "cember", ad: "Mavi çember", aciklama: "Low Culture (2002) esinli: düz açık mavi zemin, ince beyaz çerçeve, el çizimi halkalar, aralıklı büyük harfler.", renkler: ["#99ccff", "#ffffff", "#a0613a"] },
+  { deger: "piksel", ad: "Piksel haber", aciklama: "Wired News (2002) esinli: sarı menü sekmeleri, piksel yazılı başlıklar, camgöbeği bölüm şeritleri, kesik çizgili kutular.", renkler: ["#000000", "#ffcc00", "#009999"] },
+  { deger: "sorf", ad: "Sörf istasyonu", aciklama: "Surfstation (2002) esinli: turkuaz üçgen desen, beyaz panolar, kırmızı başlık bandı, küçük harfli etiketler.", renkler: ["#4fb3dc", "#ffffff", "#ff3300"] },
   { deger: "y2k", ad: "Y2K", aciklama: "Y2K fütürizmi: krom düğmeler, yanardöner başlıklar, neon ışıklı koyu zemin.", renkler: ["#07061a", "#c9d0de", "#ff4fd8"] },
 ] as const;
 export const YAZI_BOYUTLARI = [
