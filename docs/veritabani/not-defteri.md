@@ -81,4 +81,4 @@ Biçim: **Karar / Değişiklik / Gözlem / Açık**, ardından neden ve etkilene
 - **`trg_properties_quality` (CREATE OR REPLACE):** arsada eksik/tamlık yalnızca sokak, alan, imar durumu üzerinden; bina bayrakları hesaplanmaz. Bina türlerinde davranış aynı (denendi: daire tamlığı 0,800).
 - **Denendi (geri alınan işlemde):** geçerli arsa (eksik: sokak, tamlık 0,667, bayrak yok); bina bilgili arsa, imarsız arsa, metin emsal, geçersiz tapu reddedildi. Sonra göç uygulandı.
 - **Etki (Hesaplayıcı):** `property_type_code = 'land'` → 422 "Arsa için fiyat önerisi henüz verilemiyor". Web arsada zaten istemiyor.
-- **Bekleyen:** yeni web yayımlanınca `update public.property_types set is_active = true where code = 'land'` göçü.
+- **Açıldı (2026-12-16, `20261216170745_activate_land_type`):** web 4364a13 Vercel'de (GitHub durum: "Deployment has completed") ve hesaplayıcı Render'da yayına çıktıktan sonra `is_active = true` yapıldı; sorguyla doğrulandı. Web tür listesini sunucu örneği başına en fazla 1 saat önbellekte tutar.
