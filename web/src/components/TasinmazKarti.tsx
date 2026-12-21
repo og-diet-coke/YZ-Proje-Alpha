@@ -3,8 +3,8 @@ import { formatTarih, formatYuzde } from "@/lib/format";
 import { degisimYuzdesi } from "@/lib/tahmin-kaydi";
 import { ozellikOzeti, tasinmazBasligi } from "@/lib/tasinmaz-ozeti";
 import type { KonumAdi, TahminOzeti, TasinmazSatiri } from "@/lib/veri";
-import { oneriAraligi } from "./OneriGecmisi";
 import { ARSA } from "@/lib/arsa";
+import { amacEtiketi, amacOku, ayniTurMu, oneriAraligi } from "@/lib/kiralik";
 
 /** Panel listesindeki taşınmaz kartı. Her taşınmaz için TEK kart: yeniden alınan öneriler yeni kart açmaz,
  *  kartın altında "N öneri · önceki …" satırıyla özetlenir. */
@@ -17,7 +17,8 @@ export function TasinmazKarti({
   ozet?: TahminOzeti;
 }) {
   const ozellik = ozellikOzeti(t, tur?.katUygulanir ?? true);
-  const degisim = o?.onceki ? degisimYuzdesi(o.onceki.predicted_price, o.son.predicted_price) : null;
+  const degisim = o?.onceki && ayniTurMu(o.onceki, o.son) ? degisimYuzdesi(o.onceki.predicted_price, o.son.predicted_price) : null;
+  const amac = amacOku(t.attributes);
   return (
     <Link href={`/tasinmaz/${t.id}`} className="kart block h-full transition hover:border-marka-600">
       <div className="flex items-start justify-between gap-3">
@@ -29,7 +30,7 @@ export function TasinmazKarti({
           </p>
           {ozellik && <p className="mt-0.5 text-xs text-stone-500">{ozellik}</p>}
         </div>
-        <span className="shrink-0 rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-600">Satılık</span>
+        <span className="shrink-0 rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-600">{amacEtiketi(amac)}</span>
       </div>
       <div className="mt-3 space-y-1 border-t border-stone-100 pt-3 text-sm">
         {o ? (
@@ -50,7 +51,8 @@ export function TasinmazKarti({
           </>
         ) : (
           <p className="text-stone-500">
-            {t.property_type_code === ARSA ? "Arsa için fiyat önerisi henüz verilmiyor." : "Henüz fiyat önerisi alınmadı →"}
+            {t.property_type_code === ARSA ? "Arsa için fiyat önerisi henüz verilmiyor."
+              : amac === "rent" ? "Henüz kira önerisi alınmadı →" : "Henüz fiyat önerisi alınmadı →"}
           </p>
         )}
         <p className="text-xs text-stone-400">Eklendi: {formatTarih(t.created_at)}</p>

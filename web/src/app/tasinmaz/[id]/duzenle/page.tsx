@@ -4,15 +4,16 @@ import { notFound } from "next/navigation";
 import { TasinmazFormu } from "@/app/tasinmaz/yeni/TasinmazFormu";
 import { tasinmazGuncelle } from "../actions";
 import { kullaniciGerekli } from "@/lib/oturum";
-import { konumAdlari, tasinmazGetir, turAdlari } from "@/lib/veri";
+import { kiraModeliVar, konumAdlari, tasinmazGetir, turAdlari } from "@/lib/veri";
 import { arsaBilgisiOku } from "@/lib/arsa";
+import { amacOku } from "@/lib/kiralik";
 
 export const metadata: Metadata = { title: "Bilgileri düzenle" };
 
 export default async function TasinmazDuzenle({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await kullaniciGerekli(`/tasinmaz/${id}/duzenle`);
-  const [kayit, turMap] = await Promise.all([tasinmazGetir(id), turAdlari()]); // RLS: başkasınınki → null
+  const [kayit, turMap, kiraAcik] = await Promise.all([tasinmazGetir(id), turAdlari(), kiraModeliVar()]); // RLS: başkasınınki → null
   if (!kayit) notFound();
   const { t } = kayit;
   const k = (await konumAdlari([t.neighborhood_id])).get(t.neighborhood_id);
@@ -24,13 +25,14 @@ export default async function TasinmazDuzenle({ params }: { params: Promise<{ id
         <Link href={`/tasinmaz/${t.id}`} className="text-sm text-stone-500 hover:text-stone-800">← Taşınmaza dön</Link>
         <h1 className="mt-1 text-2xl font-bold">Bilgileri düzenle</h1>
         <p className="text-sm text-stone-600">
-          Kaydettiğinizde güncel bilgilerle yeni bir fiyat önerisi hesaplanır (arsa hariç). Önceki öneriler geçmişte kalır.
+          Kaydettiğinizde güncel bilgilerle yeni bir öneri hesaplanır (arsa hariç). Önceki öneriler geçmişte kalır.
         </p>
       </div>
       <TasinmazFormu
         turler={turler}
         kaydet={tasinmazGuncelle.bind(null, t.id)}
         dugmeMetni="Kaydet ve yeniden öner"
+        kiraAcik={kiraAcik}
         baslangic={{
           title: t.title,
           property_type_code: t.property_type_code,
@@ -43,6 +45,7 @@ export default async function TasinmazDuzenle({ params }: { params: Promise<{ id
           floor: t.floor,
           building_total_floors: t.building_total_floors,
           arsa: arsaBilgisiOku(t.attributes),
+          amac: amacOku(t.attributes),
         }}
       />
     </div>

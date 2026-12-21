@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { oturumKullanicisi } from "@/lib/oturum";
 import { Bildirim } from "@/components/Alan";
+import { kiraModeliVar } from "@/lib/veri";
 
 const ADIMLAR = [
   ["Hesap oluşturun", "E-posta ve telefonunuzla birkaç saniyede kayıt olun."],
@@ -10,6 +11,8 @@ const ADIMLAR = [
 
 export default async function AnaSayfa({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [kullanici, q] = await Promise.all([oturumKullanicisi(), searchParams]);
+  // model_versions yalnızca giriş yapmış kullanıcıya okunur; girişsizken "yakında" yazılır.
+  const kira = kullanici ? await kiraModeliVar() : false;
   return (
     <div className="space-y-10">
       {q.hesap === "silindi" && !kullanici && (
@@ -47,7 +50,10 @@ export default async function AnaSayfa({ searchParams }: { searchParams: Promise
         ))}
       </section>
       <p className="text-xs text-stone-500">
-        Şimdilik yalnızca satılık konutlar için öneri veriliyor; kiralık yakında. Fiyat önerileri 2024 İzmir ilan verisiyle eğitilmiş bir modele dayanır; diğer illerde fiyat düzeyi TCMB il ortalamasına göre ayarlanır (Kaynak: TCMB EVDS).
+        {kira
+          ? "Kiralık öneriler, evin tahmini satış değerinin TCMB'nin il için yayımladığı kira/fiyat oranıyla aylık kiraya çevrilmesiyle hesaplanır. "
+          : "Şimdilik satılık konutlar için öneri veriliyor; kiralık yakında. "}
+        Fiyat önerileri 2024 İzmir ilan verisiyle eğitilmiş bir modele dayanır; diğer illerde fiyat düzeyi TCMB il ortalamasına göre ayarlanır (Kaynak: TCMB EVDS).
       </p>
     </div>
   );

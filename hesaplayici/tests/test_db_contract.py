@@ -94,7 +94,7 @@ class RowConn(FakeConn):
 
 def test_read_property_enforces_same_rule_as_rls():
     from decimal import Decimal
-    row = ("aaaaaaaa-0000-0000-0000-000000000001", 3, 14, None, "apartment", Decimal("120.00"), Decimal("104.50"), 8, 4)
+    row = ("aaaaaaaa-0000-0000-0000-000000000001", 3, 14, None, "apartment", Decimal("120.00"), Decimal("104.50"), 8, 4, "rent")
     conn = RowConn(row)
     rec = db.read_property_for_user(conn, "pid", "uid")
     _, sql, params = conn.log[0]
@@ -102,6 +102,7 @@ def test_read_property_enforces_same_rule_as_rls():
     # properties_select politikasıyla aynı: sahibi / oluşturanı / personel
     assert "p.owner_id = %s" in sql and "p.created_by = %s" in sql and "('advisor', 'admin')" in sql
     assert rec["gross_area_m2"] == 120.0 and isinstance(rec["net_area_m2"], float) and rec["district_id"] == 3
+    assert rec["listing_intent"] == "rent" and "attributes->>'listing_intent'" in sql
     assert set(db.PROPERTY_FEATURE_COLS) <= PROPERTIES_LIVE_COLS
     assert db.read_property_for_user(RowConn(None), "pid", "uid") is None
 

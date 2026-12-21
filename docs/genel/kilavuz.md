@@ -57,7 +57,7 @@ Tarayıcı (web, Türkçe)
 2. **Gerçek konum verisi:** İlçe/mahalle/sokak yüklenmeden web konum seçicisi çalışmaz; yükleme betiği yok (staging tabloları hazır).
 3. **Hesaplayıcı ↔ DB:** Özel DB rolü kararı; gerçek psycopg bağlantısıyla ilk çalıştırma; Supabase JWT doğrulaması; tahmin kaydının API'ye bağlanması.
 4. **Barındırma kararı** (Hesaplayıcı servisi + web): verilmedi; yerelde geliştirme sürüyor.
-5. **Kiralık ilanlar:** şimdilik kapsam dışı (kullanıcı kararı); şema destekliyor.
+5. **Kiralık:** kira önerisi eklendi (2026-12-21; satış tahmini × TCMB il kira/fiyat oranı). Kiralık ilan verisi hâlâ yok.
 
 Rol bazlı ayrıntılı liste: [`roller-arasi-talimatlar.md`](roller-arasi-talimatlar.md).
 
@@ -66,7 +66,7 @@ Rol bazlı ayrıntılı liste: [`roller-arasi-talimatlar.md`](roller-arasi-talim
 - Veri tabanı: Supabase (PostgreSQL); RLS her tabloda; herkes `homeowner` başlar, rolü yalnızca yönetici değiştirir.
 - Hesaplayıcı: Python + FastAPI; `log(fiyat)` üzerinde Huber-ridge; uç değerler **işaretlenir, silinmez**; açıklanabilirlik log uzayında toplamsal ayrışım, TL'ye orantılı dağıtım.
 - Eksik veri: `NULL` = bilinmiyor (yer tutucu yok); doldurma DB'de değil, Hesaplayıcı'da; kat ve mahalle doldurulmaz.
-- Kiralık ilan: ertelendi. Para birimi: yalnızca TRY.
+- Kiralık: ilan verisi yok; kira önerisi satış tahmini × TCMB kira/fiyat oranıyla (2026-12-21). Para birimi: yalnızca TRY.
 - Ücretsiz/açık kaynak araçlar tercih edilir. Test verisi yalnızca yerelde uydurulur; uzak DB'ye sentetik veri yazılmaz.
 - Depo **herkese açıktır:** anahtar, proje kimliği, kişisel e-posta, gizli bağlantı konmaz.
 

@@ -49,6 +49,8 @@ export const UYARI_METNI: Record<string, string> = {
   area_unusually_large: "Alan alışılmadık derecede büyük. Değeri kontrol edin.",
   regional_price_level:
     "Fiyat düzeyi, TCMB'nin bu il (ya da bölge) için yayımladığı ortalama konut m² fiyatına göre ayarlandı. İlçe ve mahalle farkları henüz modelde yok; aralık bu yüzden geniş.",
+  rent_from_sale_ratio:
+    "Kiralık ilan verimiz henüz yok. Bu öneri, evin tahmini satış değerinin TCMB'nin bu il için yayımladığı ortalama kira/fiyat oranıyla aylık kiraya çevrilmesiyle hesaplandı; aralık bu yüzden geniş.",
   no_final_price_training_data: "Gerçekleşen satış fiyatı verisi yok; tahmin ilan fiyatlarına dayanıyor.",
 };
 

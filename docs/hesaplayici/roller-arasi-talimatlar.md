@@ -46,7 +46,7 @@ Sütun adı/anlamı değişirse **yeni model sürümü gerekir**; bu yüzden DB 
 
 ### 1.5 İleride istenebilecekler (karar bekliyor)
 
-- Kiralık ilanlar için ayrı model: **şimdilik yapılmayacak** (kullanıcı kararı). Eklenirse `model_versions.listing_type` zaten destekliyor.
+- ~~Kiralık ilanlar için ayrı model: şimdilik yapılmayacak~~ → **yapıldı (2026-12-21)**, şema değişikliği olmadan: `model_versions.listing_type = 'rent'` (`price_rent`), satış modeli × TCMB kira/fiyat oranı (bkz. `konusma-ozeti.md` 10.15). Kiralık ilanlar gelirse gerçek kira modeli aynı yerden yayımlanır.
 - Bölgesel doğruluk izleme için `v_prediction_accuracy` hazır; gerçek veri gelince geri-test (backtest) metriği buradan beslenebilir.
 
 ---
@@ -119,7 +119,13 @@ Katkılar için: Σ `try_effect` = `price − base_price`.
 ### 2.3 Uyarı kodları
 
 `imputed_values_widen_interval`, `baseline_estimate_low_data`, `unseen_district`, `unseen_neighborhood`,
-`net_gross_ratio_low`, `area_unusually_large`, `no_final_price_training_data`.
+`net_gross_ratio_low`, `area_unusually_large`, `no_final_price_training_data`, `regional_price_level`, `rent_from_sale_ratio` (kira önerisi; web bunu kira göstergesi olarak da kullanır).
+
+### 2.3.1 Kira önerisi (2026-12-21)
+
+- İstek: `property_id` ile → taşınmazın `attributes.listing_intent` değeri (`rent`/`sale`) modeli seçer; gövdeyle → `listing_type`.
+- Yanıt alanları aynı; ek olarak `listing_type` ve `period` (`"month"` kirada). Tutarlar **aylık TL**.
+- Etkin kira modeli yoksa `503 no_model`. Web kiralık seçeneğini yalnızca etkin `price_rent` varken açar.
 
 ### 2.4 Katkı grupları (`feature`)
 

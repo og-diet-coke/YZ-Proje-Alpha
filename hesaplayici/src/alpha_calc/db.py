@@ -77,7 +77,7 @@ def read_listings_for_flagging(conn, listing_type: str = "sale") -> pd.DataFrame
 # properties_select politikasının birebir aynısıdır: sahibi / oluşturanı / personel (advisor, admin).
 PROPERTY_FEATURE_COLS = ["id", "district_id", "neighborhood_id", "street_id", "property_type_code",
                          "gross_area_m2", "net_area_m2", "building_age", "floor"]
-PROPERTY_SQL = f"""select {', '.join('p.' + c for c in PROPERTY_FEATURE_COLS)}
+PROPERTY_SQL = f"""select {', '.join('p.' + c for c in PROPERTY_FEATURE_COLS)}, p.attributes->>'listing_intent'
   from public.properties p
  where p.id = %s
    and (p.owner_id = %s or p.created_by = %s
@@ -98,6 +98,7 @@ def read_property_for_user(conn, property_id: str, user_id: str) -> dict | None:
     if row is None:
         return None
     rec = dict(zip(PROPERTY_FEATURE_COLS, row))
+    rec["listing_intent"] = row[len(PROPERTY_FEATURE_COLS)] if len(row) > len(PROPERTY_FEATURE_COLS) else None
     for k in ("gross_area_m2", "net_area_m2"):  # numeric → Decimal; çekirdek float bekler
         if rec[k] is not None:
             rec[k] = float(rec[k])
@@ -114,7 +115,8 @@ def read_active_model(conn, listing_type: str = "sale") -> dict | None:
 
 # --- Model kaydı: taslak → metrikler → aktifleştir ---------------------------------------------
 def register_model(conn, bundle, name: str = "price_sale", version: str = "0.1.0",
-                   artifact_path: str | None = None, created_by=None, notes: str | None = None):
+                   artifact_path: str | None = None, created_by=None, notes: str | None = None,
+                   metric_segment: str = "all"):
     """Taslak model sürümü + metrikler. artifact_path taslak dışında DEĞİŞMEZ (trg_model_versions_guard)
     → model dosyası önce yüklenmeli, yol burada verilmeli. Aktifleştirme: activate_model_version()."""
     m = bundle.meta
@@ -122,15 +124,20 @@ def register_model(conn, bundle, name: str = "price_sale", version: str = "0.1.0
     vals = {"name": name, "version": version, "listing_type": m["listing_type"], "algorithm": algo,
             "target_transform": "log", "status": "draft", "feature_spec": _jsonb(m["feature_spec"]),
             "hyperparameters": _jsonb({"config": asdict(CONFIG), "confidence_level": m["confidence_level"],
-                                       "tier": m["tier"], "t_ref": m["t_ref"]}),
-            "training_filter": _jsonb({"listing_type": m["listing_type"], "status": ["active", "completed"],
+                                       "tier": m["tier"], "t_ref": m["t_ref"],
+                                       **({"rent_ratio": {"source": bundle.rent.source, "period": bundle.rent.period,
+                                                          "spread_log": bundle.rent.spread_log}}
+                                          if getattr(bundle, "rent", None) is not None else {})}),
+            # Kira modeli SATIŞ verisiyle eğitilmiş modelin üstüne kurulur → eğitim filtresi satıştır.
+            "training_filter": _jsonb({"listing_type": "sale" if getattr(bundle, "rent", None) is not None
+                                       else m["listing_type"], "status": ["active", "completed"],
                                        "currency": "TRY", "excluded_from_training": False}),
             "training_row_count": m["n_train_total"], "training_data_hash": m.get("data_hash"),
             "trained_at": m["trained_at"], "artifact_path": artifact_path, "notes": notes, "created_by": created_by}
     with conn.transaction(), conn.cursor() as cur:
         cur.execute(_insert("model_versions", MODEL_COLS, returning="id"), [vals[c] for c in MODEL_COLS])
         mv_id = cur.fetchone()[0]
-        rows = [(mv_id, split, metric, float(v), int(ms["n"]), "all")
+        rows = [(mv_id, split, metric, float(v), int(ms["n"]), metric_segment)
                 for split, ms in bundle.metrics.items() for metric, v in ms.items() if metric != "n"]
         if rows:
             cur.executemany(_insert("model_metrics", METRIC_COLS), rows)

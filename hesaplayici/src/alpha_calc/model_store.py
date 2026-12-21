@@ -51,31 +51,40 @@ def load_from_db(conn, listing_type: str = "sale", cache_dir: Path | None = None
     return ActiveModel(Predictor(Bundle.from_json(text)), mv["id"], f"db:{mv['name']}@{mv['version']}")
 
 
+# Dosya modunda (DB yok) her ilan türünün model dosyası. Kira modeli yoksa kiralık tahmin 503 no_model döner.
+FILE_ENV = {"sale": ("ALPHA_MODEL_PATH", "models/active.json"), "rent": ("ALPHA_RENT_MODEL_PATH", "models/active_rent.json")}
+
+
 class ModelCache:
-    """Süreç içi önbellek; DB modunda aktif modelin değişip değişmediğini aralıklarla denetler."""
+    """Süreç içi önbellek, ilan türü (sale/rent) başına; DB modunda aktif modelin değişip değişmediğini
+    aralıklarla denetler."""
 
     def __init__(self, recheck_s: float | None = None):
         self.recheck_s = float(os.getenv("ALPHA_MODEL_RECHECK_S", "300")) if recheck_s is None else recheck_s
-        self.current: ActiveModel | None = None
-        self.checked_at = 0.0
+        self._m: dict[str, tuple[ActiveModel, float]] = {}
+
+    @property
+    def current(self) -> ActiveModel | None:  # /health için: satış modeli
+        return self._m.get("sale", (None, 0.0))[0]
 
     def reset(self) -> None:
-        self.current, self.checked_at = None, 0.0
+        self._m.clear()
 
-    def get(self, connect=None) -> ActiveModel:
-        fresh = self.current is not None and time.monotonic() - self.checked_at < self.recheck_s
-        if fresh:
-            return self.current
+    def get(self, connect=None, listing_type: str = "sale") -> ActiveModel:
+        cur, checked_at = self._m.get(listing_type, (None, 0.0))
+        if cur is not None and time.monotonic() - checked_at < self.recheck_s:
+            return cur
         if connect is None:  # dosya modu
-            if self.current is None:
-                self.current = load_from_file(Path(os.getenv("ALPHA_MODEL_PATH", "models/active.json")))
-            self.checked_at = time.monotonic()
-            return self.current
+            if cur is None:
+                env, varsayilan = FILE_ENV[listing_type]
+                cur = load_from_file(Path(os.getenv(env, varsayilan)))
+            self._m[listing_type] = (cur, time.monotonic())
+            return cur
         cache_dir = Path(os.getenv("ALPHA_MODEL_CACHE", "/tmp/alpha-models"))
         with connect() as conn:
             from . import db
-            mv = db.read_active_model(conn)
-            if self.current is None or mv is None or mv["id"] != self.current.model_version_id:
-                self.current = load_from_db(conn, cache_dir=cache_dir)
-        self.checked_at = time.monotonic()
-        return self.current
+            mv = db.read_active_model(conn, listing_type)
+            if cur is None or mv is None or mv["id"] != cur.model_version_id:
+                cur = load_from_db(conn, listing_type, cache_dir=cache_dir)
+        self._m[listing_type] = (cur, time.monotonic())
+        return cur

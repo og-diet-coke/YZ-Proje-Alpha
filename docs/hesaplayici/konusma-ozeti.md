@@ -14,7 +14,7 @@ modelleme, istatistik ve tahmin servisi katmanını tasarlamak; ön taslak oluş
 | Dil / API | **Python + FastAPI** |
 | Soğuk başlangıç (veri yok) | **Yedek istatistik tahmini + geliştirme için sentetik veri üreticisi** |
 | Barındırma | **Render ücretsiz** (2026-12-08; Cloud Run 1.500 TL ön ödeme istediği için bırakıldı). `Dockerfile` aynen kullanılır; `PORT` Render tarafından verilir. `ALPHA_DEV` Render'da da (`RENDER=true`) otomatik kapanır; yine de Render'da tanımlanmamalı |
-| Kiralık ilanlar | **Şimdilik yapılmayacak**; ilk sürümde yalnızca satış (2026-12-03'te yeniden teyit) |
+| Kiralık ilanlar | ~~Şimdilik yapılmayacak~~ → **yapıldı (2026-12-21, oran yöntemiyle; bkz. 10.15)** — kiralık ilan verisi yok, kira = satış tahmini × TCMB kira/fiyat oranı |
 | Eğitim verisi (2026-12-03) | Herkese açık veri seti aranacak; bulunamazsa hattın çalıştığını görmek için **sentetik demo modeli** |
 | Model dosyaları (depolama) | Kullanıcı ilgili role (Veri tabanı) iletecek |
 | Test verisi | Yalnızca yerelde uydurulur, uzak veri tabanına yazılmaz |
@@ -223,3 +223,19 @@ Ayrıntılı adımlar konuşmada verildi; özet:
 - **Kullanıcının makinesinde (2026-12-15):** `kesfet` → evds3 çalıştı; grup `bie_birimfiyat` (üç aylık, 81 il + Türkiye; arşiv `bie_tcbf` kullanılmadı; `bie_bk` birim kiralar ileride kiralık modül için). Seri adları "<İl> Konut Birim Fiyatları" biçiminde → ad çözümleme düzeltildi. `indir` → 2026-Q3: İzmir 57.562, İstanbul 90.740 (oran 1,58), Muğla 85.869 (1,49), Ankara 49.195 (0,85), Türkiye 53.848 TL/m². Gümüşhane, Hakkari, Tunceli, Bayburt, Ardahan için değer yok → **bölgedeki illerin geometrik ortalaması** (`bolge_ort`; Türkiye değeri bu illerde ~2 kat yüksek kalırdı). İl içi yayılım σ = 0,337 → %80 aralığı örneğin ±0,25'ten ±0,50'ye (log) genişliyor.
 - `kalibre_et.py` kullanıcıda takılı kaldı (çıktı yok). Kendi denememde dosya eksikse hemen hata veriyor; asıl neden **belirsiz** (DB bağlantısının yanıt vermemesi olası). Adım adım ilerleme çıktısı, 20 sn bağlantı zaman aşımı ve eksik dosyada mevcut dosyaların listesi eklendi.
 - **Yayın (2026-12-15):** kod main'e alındı (b36e3b7); kullanıcı `kalibre_et.py` ile `izmir_0.2.0.json` üretti (973 ilçe, 76 il değeri + 5 `bolge_ort`) ve `price_sale 0.2.0`'ı yayımlayıp etkinleştirdi (0.1.0 → retired; DB'den salt-okunur doğrulandı). Yayın anında 0.2.0 ile kayıtlı tahmin yoktu → kalibrasyonsuz eski kodla yazılmış 0.2.0 kaydı oluşmadı. Uyanık tutma görevi: elle çalıştırma `HTTP 200 · 18 sn` (soğuk başlangıç).
+
+### 10.15 2026-12-21 — Kiralık modül: satış tahmini × TCMB il kira/fiyat oranı
+
+- **İstek (kullanıcı):** "Kiralık modülüne başla". Önceki "kiralık ertelendi" kararı bununla değişti.
+- **Sorun:** kiralık ilan verisi yok; kira modeli eğitilemez. Kazıma / sahte ilan yok (10.14 ile aynı ilke).
+- **Yöntem (`alpha_calc/kira.py`):** aylık kira = satış modelinin tahmini × **il kira/fiyat oranı**. Oran, aynı değerleme raporlarından gelen iki TCMB EVDS serisinden: `bie_bk` (Değerlemesi Yapılan Konutların Birim Kiraları, TL/m²) / `bie_birimfiyat` (TL/m²).
+  - Öncelik: il → İBBS-2 bölge → bölge illerinin geometrik ortalaması → Türkiye (kalibrasyonla aynı; iki tablodan zayıf olanın türü saklanır).
+  - Oran log uzayında tahmine **ve baz değere** eklenir → katkı yüzdeleri değişmez, TL'ler kiraya ölçeklenir.
+  - Aralık `√(q² + (z·σ)²)`, σ = 0,15 (log) ile genişler.
+  - Yanıtta uyarı `rent_from_sale_ratio`, `listing_type: "rent"`, `period: "month"`.
+  - Oran **model dosyasının parçası** (`Bundle.rent`); kira modeli ayrı sürüm (`price_rent`, `model_versions.listing_type = 'rent'`) → şema değişikliği yok. Etkinleştirme için zorunlu metrik satırı satış modelinin doğrulama metriğinden, segment `sale_basis`.
+- **API:** `POST /v1/predict` gövdesinde `listing_type: "sale" | "rent"`; `property_id` ile istekte `properties.attributes.listing_intent` okunur. Etkin kira modeli yoksa `503 no_model` ("Kira modeli henüz yayımlanmadı.").
+- **Betikler:** `tcmb_birim_fiyat.py indir --grup bie_bk --cikti data/tcmb_birim_kira.csv`; yeni `kira_modeli.py` (satış model dosyası + iki CSV → kira model dosyası, il getiri tablosu yazdırır); `publish_model.py --name price_rent …`.
+- **Denendi:** 11 yeni test (oran, öncelik, yıllık seri algılama, şüpheli il → Türkiye, gidiş-dönüş, API kira/satış seçimi, 503); toplam 94/94. Gerçek İzmir 0.2.0 dosyası + **uydurma** kira/fiyat tabloları ile `kira_modeli.py` kuru çalıştırma: İzmir 110 m² → 19.941 TL/ay (12.036–33.039).
+- **Varsayıldı:** `bie_bk` değerleri **aylık** TL/m² (seri adı "birim kira"; medyan oran 0,01–0,20 arasındaysa betik yıllık sayıp 12'ye böler); σ = 0,15; makul yıllık brüt getiri %1–20 (dışındaki il Türkiye oranını alır). Kira/fiyat oranının ilçe ve ev türüne göre değişmediği (gerçekte lüks/merkezî evlerde getiri daha düşüktür) — bu yüzden aralık geniş ve uyarı açık.
+- **Denenmedi:** gerçek `bie_bk` verisi (seri adları ve birim kullanıcının makinesinde `seriler --grup bie_bk` ile doğrulanacak); canlı uçtan uca kira önerisi.

@@ -6,6 +6,7 @@ import { Alan, Bildirim } from "@/components/Alan";
 import { EN_AZ_BRUT_M2, EN_AZ_NET_M2 } from "@/lib/tasinmaz-sema";
 import { ARSA, IMAR_DURUMLARI, TAPU_TURLERI, type ArsaBilgisi } from "@/lib/arsa";
 import { KonumSecici, type KonumBaslangici } from "@/components/KonumSecici";
+import type { Amac } from "@/lib/kiralik";
 
 export type TurSecenegi = { code: string; ad: string; katUygulanir: boolean };
 
@@ -23,15 +24,18 @@ export type TasinmazBaslangici = {
   floor: number | null;
   building_total_floors: number | null;
   arsa?: ArsaBilgisi;
+  amac?: Amac;
 };
 
 const d = (v: number | null | undefined) => (v === null || v === undefined ? undefined : v);
 
 /** Yeni taşınmaz ve düzenleme için ortak form. Eylem (oluştur / güncelle) dışarıdan verilir. */
 export function TasinmazFormu({
-  turler, kaydet, baslangic, dugmeMetni = "Kaydet ve fiyat önerisi al",
+  turler, kaydet, baslangic, dugmeMetni, kiraAcik = false,
 }: {
   turler: TurSecenegi[];
+  /** Yayında bir kira modeli var mı (yoksa "Kiraya vermek" "yakında" olarak kapalı; kayıtlı kiralık taşınmazda açık) */
+  kiraAcik?: boolean;
   kaydet: (d: TasinmazFormDurumu, fd: FormData) => Promise<TasinmazFormDurumu>;
   baslangic?: TasinmazBaslangici;
   dugmeMetni?: string;
@@ -42,6 +46,12 @@ export function TasinmazFormu({
   const katUygulanir = turler.find((t) => t.code === tur)?.katUygulanir ?? true;
   const arsa = tur === ARSA;
   const a = baslangic?.arsa ?? {};
+  const [amac, setAmac] = useState<Amac>(baslangic?.amac ?? "sale");
+  const kiraSecilebilir = kiraAcik || baslangic?.amac === "rent";
+  const secenek = (secili: boolean, kapali = false) =>
+    `flex items-center gap-2 rounded-md border px-4 py-2 text-sm ${kapali ? "cursor-not-allowed border-stone-200 text-stone-400"
+      : secili ? "cursor-pointer border-marka-600 bg-marka-50" : "cursor-pointer border-stone-200 hover:border-stone-400"}`;
+  const dugme = dugmeMetni ?? (arsa ? "Kaydet" : amac === "rent" ? "Kaydet ve kira önerisi al" : "Kaydet ve fiyat önerisi al");
 
   return (
     // onSubmit + startTransition: React'in eylem sonrası formu sıfırlamasını önler — hata olursa girilen değerler kaybolmaz.
@@ -60,15 +70,21 @@ export function TasinmazFormu({
         <fieldset>
           <legend className="etiket">Ne yapmak istiyorsunuz?</legend>
           <div className="mt-1 flex flex-wrap gap-3">
-            <label className="flex cursor-pointer items-center gap-2 rounded-md border border-marka-600 bg-marka-50 px-4 py-2 text-sm">
-              <input type="radio" name="amac" value="sale" defaultChecked /> Satmak
+            <label className={secenek(amac === "sale")}>
+              <input type="radio" name="amac" value="sale" checked={amac === "sale"} onChange={() => setAmac("sale")} /> Satmak
             </label>
-            <label className="flex cursor-not-allowed items-center gap-2 rounded-md border border-stone-200 px-4 py-2 text-sm text-stone-400"
-              title="Kira fiyat önerisi yakında">
-              <input type="radio" name="amac" value="rent" disabled /> Kiraya vermek
-              <span className="rounded bg-stone-100 px-1.5 text-xs">yakında</span>
+            <label className={secenek(amac === "rent", !kiraSecilebilir)} title={kiraSecilebilir ? undefined : "Kira önerisi yakında"}>
+              <input type="radio" name="amac" value="rent" checked={amac === "rent"} disabled={!kiraSecilebilir}
+                onChange={() => setAmac("rent")} /> Kiraya vermek
+              {!kiraSecilebilir && <span className="rounded bg-stone-100 px-1.5 text-xs">yakında</span>}
             </label>
           </div>
+          {amac === "rent" && !arsa && (
+            <p className="mt-1 text-xs text-stone-500">
+              Aylık kira aralığı önerilir. Kiralık ilan verimiz henüz olmadığı için öneri, evin tahmini satış değeri ve TCMB&apos;nin
+              il için yayımladığı kira/fiyat oranıyla hesaplanır.
+            </p>
+          )}
           {h.amac && <p className="hata">{h.amac}</p>}
         </fieldset>
 
@@ -176,7 +192,7 @@ export function TasinmazFormu({
       )}
 
       <div className="flex items-center gap-3">
-        <button className="dugme" disabled={bekliyor}>{bekliyor ? "Kaydediliyor…" : arsa ? "Kaydet" : dugmeMetni}</button>
+        <button className="dugme" disabled={bekliyor}>{bekliyor ? "Kaydediliyor…" : arsa ? "Kaydet" : dugme}</button>
         <span className="text-xs text-stone-500">Bilgileriniz yalnızca sizin hesabınızda görünür.</span>
       </div>
     </form>

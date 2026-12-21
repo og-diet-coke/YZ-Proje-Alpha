@@ -169,6 +169,20 @@ export async function tahminDetayi(tahminId: string, tasinmazId: string): Promis
   return kayittanTahmin(r, r.katkilar ?? [], r.model ?? null);
 }
 
+/** Yayında (aktif, varsayılan) bir kira modeli var mı? Yoksa formda "Kiraya vermek" "yakında" olarak kapalı kalır.
+ *  model_versions'ı oturum açmış kullanıcı yalnızca aktif sürümler için okuyabilir (RLS). */
+export async function kiraModeliVar(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("model_versions")
+    .select("id")
+    .eq("listing_type", "rent")
+    .eq("status", "active")
+    .eq("is_default", true)
+    .limit(1);
+  return !error && (data?.length ?? 0) > 0;
+}
+
 /** Kullanıcının verdiği adı kaydeder (boş = ad yok). Yetki: properties_update RLS (yalnızca sahibi). */
 export async function basligiKaydet(tasinmazId: string, baslik: string | null): Promise<boolean> {
   if (!UUID.test(tasinmazId)) return false;

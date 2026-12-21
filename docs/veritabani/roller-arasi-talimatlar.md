@@ -156,7 +156,7 @@ Tahmin ve fiyat geçmişi **tarayıcıdan yazılamaz** (tahmin: yalnızca servis
 
 - `price`, `final_price`: `numeric(14,2)`. Biçim: `Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' })`. Para birimi şimdilik **yalnızca TRY**.
 - `status`: `draft` Taslak · `active` Yayında · `reserved` Opsiyonlu · `completed` Tamamlandı (satıldı/kiralandı) · `withdrawn` Yayından çekildi · `expired` Süresi doldu.
-- `listing_type`: `sale` Satılık · `rent` Kiralık. **Kiralık için model yok** (kullanıcı kararı); arayüz satılıkla başlamalı.
+- `listing_type`: `sale` Satılık · `rent` Kiralık. Kiralık öneri (2026-12-21): `model_versions.listing_type = 'rent'`, ad `price_rent`; şema değişikliği gerekmedi. Taşınmazın amacı hâlâ `properties.attributes.listing_intent` içinde (ayrı sütun önerisi açık).
 - `final_price` yalnızca `completed` ilanda dolu olabilir.
 - Fiyat geçmişi: `listing_price_history` (`price`, `previous_price`, `changed_at`) salt okunur.
 

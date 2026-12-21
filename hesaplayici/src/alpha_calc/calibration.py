@@ -85,10 +85,10 @@ def location_spread(ridge) -> float:
 
 def build(rows: list[tuple[str, float]], period: str, district_province: dict[int, int], spread_log: float,
           source: str = "TCMB Konut Fiyat Endeksi — konut birim fiyatları (TL/m²)",
-          ref_province: int = REFERANS_IL) -> RegionCalibration:
+          ref_province: int | None = REFERANS_IL) -> RegionCalibration:
     """rows: (TCMB'deki ad, TL/m²). Ad il, İBBS-2 bölgesi ya da Türkiye olabilir.
     Her il için öncelik: il değeri → bölge değeri → bölgedeki illerin geometrik ortalaması → Türkiye değeri.
-    Referans ilin il ya da bölge değeri ŞART."""
+    Referans ilin il ya da bölge değeri ŞART (ref_province=None: referans yok — yalnızca il düzeyleri, ör. kira.py)."""
     il_v, bolge_v, ulke_v, notes = {}, {}, None, []
     for ad, v in rows:
         try:
@@ -120,6 +120,9 @@ def build(rows: list[tuple[str, float]], period: str, district_province: dict[in
             level[il], kind[il] = math.exp(sum(map(math.log, komsu[b])) / len(komsu[b])), "bolge_ort"
         elif ulke_v is not None:
             level[il], kind[il] = ulke_v, "ulke"
+    if ref_province is None:
+        return RegionCalibration(source, period, 0, float("nan"), level, kind,
+                                 {int(k): int(v) for k, v in district_province.items()}, float(spread_log), notes)
     if ref_province not in level or kind[ref_province] not in ("il", "bolge"):
         raise ValueError(f"Referans il ({IL_ADI[ref_province]}) için il ya da bölge birim fiyatı yok — kalibrasyon kurulamaz.")
     return RegionCalibration(source, period, ref_province, level[ref_province], level, kind,

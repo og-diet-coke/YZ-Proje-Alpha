@@ -29,7 +29,7 @@ export const yasSiniri = (il?: number | null) => (il != null && TARIHI_ILLER.has
 export const tasinmazSema = z
   .object({
     title: baslikSema,
-    amac: z.enum(["sale"], { error: "Şimdilik yalnızca satılık taşınmazlar için fiyat önerisi verilebiliyor." }),
+    amac: z.enum(["sale", "rent"], { error: "Satmak mı kiraya vermek mi istediğinizi seçin." }),
     property_type_code: z.string({ error: "Taşınmaz türünü seçin." }).min(1, "Taşınmaz türünü seçin."),
     province_id: zorunluId("İl seçin."),
     district_id: zorunluId("İlçe seçin."),

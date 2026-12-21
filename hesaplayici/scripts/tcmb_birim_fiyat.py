@@ -1,4 +1,5 @@
 """TCMB EVDS'ten il/bölge konut birim fiyatlarını (TL/m²) indir → data/tcmb_birim_fiyat.csv
+(kiralık için birim kiralar: --grup bie_bk --cikti data/tcmb_birim_kira.csv)
 
 Anahtar: evds3.tcmb.gov.tr → üye ol → giriş → profil → "API Anahtarı" (evds2'den alınan eski anahtar geçmeyebilir).
 hesaplayici/.env içine:  TCMB_EVDS_ANAHTARI=...   (depoya/sohbete YAZMA; bu betik ekrana yazmaz)
@@ -7,6 +8,7 @@ Kullanım (hesaplayici klasöründe):
   python scripts/tcmb_birim_fiyat.py kesfet                  # adında "birim"/"konut" geçen veri gruplarını listele
   python scripts/tcmb_birim_fiyat.py seriler --grup bie_xxx  # gruptaki serileri ve çözülen il/bölge adlarını göster
   python scripts/tcmb_birim_fiyat.py indir --grup bie_xxx [--seri-ara "birim fiyat"] [--donem 2026-10]
+  python scripts/tcmb_birim_fiyat.py indir --grup bie_bk --cikti data/tcmb_birim_kira.csv   # kiralık modül
 
 Elle hazırlanmış CSV de olur (EVDS web arayüzünden Excel indirip): sütunlar  ad;tl_m2;donem
   ör.  İzmir;52340;2026-10     "TR32 Aydın, Denizli, Muğla";38110;2026-10     Türkiye;40150;2026-10
@@ -110,8 +112,9 @@ def bolge_bul(seri_adi: str):
     return ad_coz(kalan) if kalan else None
 
 
-_TUR_SOZCUKLERI = {"konut", "konutlar", "konutlari", "birim", "fiyat", "fiyati", "fiyatlari", "tl", "m2", "m",
-                   "yeni", "olmayan", "ortalama", "ortalamasi", "degerleme", "degerlemesi", "yapilan"}
+_TUR_SOZCUKLERI = {"konut", "konutlar", "konutlari", "konutlarin", "birim", "fiyat", "fiyati", "fiyatlari", "tl",
+                   "m2", "m", "yeni", "olmayan", "ortalama", "ortalamasi", "degerleme", "degerlemesi", "yapilan",
+                   "kira", "kiralar", "kiralari", "kirasi", "aylik"}
 
 
 def _goster(r) -> str:
@@ -168,8 +171,9 @@ def indir(a):
                 if a.donem and not tarih.startswith(a.donem):
                     continue
                 deger[k] = (tarih, float(v))  # tarih artan → en günceli kalır
-    CIKTI.parent.mkdir(parents=True, exist_ok=True)
-    with CIKTI.open("w", encoding="utf-8", newline="") as f:
+    cikti = a.cikti or CIKTI
+    cikti.parent.mkdir(parents=True, exist_ok=True)
+    with cikti.open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, delimiter=";")
         w.writerow(["ad", "tl_m2", "donem", "seri", "seri_adi"])
         for kod, ad, r in ss:
@@ -181,7 +185,8 @@ def indir(a):
             etiket = "Türkiye" if tur == "ulke" else (k if tur == "bolge" else IL_ADI[k])
             w.writerow([etiket, f"{v:.2f}", tarih, kod, ad])
             print(f"{_goster(r):<22} {v:>12,.0f} TL/m²  {tarih}")
-    print(f"\nYazıldı: {CIKTI.relative_to(ROOT)}  — sıradaki adım: python scripts/kalibre_et.py --help")
+    sonraki = "kira_modeli.py" if "kira" in cikti.name else "kalibre_et.py"
+    print(f"\nYazıldı: {cikti}  — sıradaki adım: python scripts/{sonraki} --help")
 
 
 def main():
@@ -194,6 +199,7 @@ def main():
         p = alt.add_parser(ad); p.add_argument("--grup", required=True); p.add_argument("--seri-ara")
         if ad == "indir":
             p.add_argument("--donem", help="ör. 2026-10 (varsayılan: en güncel dönem)")
+            p.add_argument("--cikti", type=Path, help="çıktı CSV (varsayılan: data/tcmb_birim_fiyat.csv)")
         p.set_defaults(f=f)
     a = ap.parse_args()
     a.f(a)

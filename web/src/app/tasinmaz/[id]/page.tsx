@@ -11,6 +11,7 @@ import { kullaniciGerekli } from "@/lib/oturum";
 import { degisimYuzdesi } from "@/lib/tahmin-kaydi";
 import { ozellikOzeti, tasinmazBasligi } from "@/lib/tasinmaz-ozeti";
 import { ARSA, arsaBilgisiOku, imarAdi, tapuAdi } from "@/lib/arsa";
+import { amacEtiketi, amacOku, ayniTurMu } from "@/lib/kiralik";
 import { konumAdlari, tahminDetayi, tasinmazGetir, turAdlari } from "@/lib/veri";
 
 export const metadata: Metadata = { title: "Taşınmaz" };
@@ -47,7 +48,10 @@ export default async function TasinmazSayfasi({
   // Yeni öneri kaydedildiyse bir öncekine göre değişim (orta değer).
   const yeniKayit = Boolean(q.kaydedildi) && sonOneriMi && gecmis.length > 0;
   const oncekiDegisim =
-    yeniKayit && gecmis[1] ? degisimYuzdesi(gecmis[1].predicted_price, gecmis[0].predicted_price) : null;
+    yeniKayit && gecmis[1] && ayniTurMu(gecmis[1], gecmis[0]) ? degisimYuzdesi(gecmis[1].predicted_price, gecmis[0].predicted_price) : null;
+  const amac = amacOku(t.attributes);
+  const kira = amac === "rent";
+  const oneriAdi = kira ? "kira önerisi" : "fiyat önerisi";
 
   // Sokak serbest metin (street_name) olarak sorulur; resmî street_id hiç dolmadığı için eksikler listesinde gösterilmez.
   const eksik = t.missing_fields.filter((f) => f in ALAN_ADI).map((f) => ALAN_ADI[f]);
@@ -81,22 +85,22 @@ export default async function TasinmazSayfasi({
         <BaslikDuzenle baslik={baslik} mevcut={t.title} eylem={basligiDegistir.bind(null, t.id)} />
         <p className="text-sm text-stone-600">
           {[t.title ? [tur?.ad, k?.neighborhood_name].filter(Boolean).join(" · ") : null,
-            t.street_name, k ? `${k.district_name} / ${k.province_name}` : null, "Satılık"].filter(Boolean).join(" · ")}
+            t.street_name, k ? `${k.district_name} / ${k.province_name}` : null, amacEtiketi(amac)].filter(Boolean).join(" · ")}
         </p>
         {ozet && <p className="text-sm text-stone-500">{ozet}</p>}
       </div>
 
       {q.guncellendi && (
-        <Bildirim tur="basari">{arsaMi ? "Bilgiler güncellendi." : "Bilgiler güncellendi. Yeni bilgilerle fiyat önerisi hesaplanıyor…"}</Bildirim>
+        <Bildirim tur="basari">{arsaMi ? "Bilgiler güncellendi." : `Bilgiler güncellendi. Yeni bilgilerle ${oneriAdi} hesaplanıyor…`}</Bildirim>
       )}
       {q.yeni && (
         <Bildirim tur="basari">
-          {arsaMi ? "Arsa kaydedildi." : "Taşınmaz kaydedildi. Fiyat önerisi hesaplanıyor; ilk hesaplama bir dakikaya kadar sürebilir."}
+          {arsaMi ? "Arsa kaydedildi." : `Taşınmaz kaydedildi. ${kira ? "Kira" : "Fiyat"} önerisi hesaplanıyor; ilk hesaplama bir dakikaya kadar sürebilir.`}
         </Bildirim>
       )}
       {yeniKayit && (
         <Bildirim tur="basari">
-          Yeni fiyat önerisi kaydedildi.
+          Yeni {oneriAdi} kaydedildi.
           {oncekiDegisim !== null &&
             (Math.abs(oncekiDegisim) < 0.05
               ? " Orta değer bir önceki öneriyle aynı."
@@ -116,6 +120,7 @@ export default async function TasinmazSayfasi({
         ) : (
         <TahminPaneli
           propertyId={t.id}
+          kira={kira}
           otomatik={(Boolean(q.yeni) && gecmis.length === 0) || Boolean(q.guncellendi)}
           adlar={{ mahalle: k?.neighborhood_name, ilce: k?.district_name, tur: tur?.ad }}
           kayitli={secili}

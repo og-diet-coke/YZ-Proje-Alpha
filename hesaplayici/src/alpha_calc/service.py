@@ -100,6 +100,18 @@ class Predictor:
                 q = cal.widen(q, float(b.meta["confidence_level"]))
                 warns.append("regional_price_level")
 
+        # Kira modeli (kira.py): satış tahmini × il kira/fiyat oranı. Etkiler log uzayında aynı kalır; başlangıç noktası
+        # (tipik evin değeri) ve tahmin aylık kiraya çevrilir, oranın konut bazındaki belirsizliği kadar aralık genişler.
+        if b.rent is not None:
+            r = b.rent.for_district(dist)
+            if r is None:
+                raise ValidationError(["Bu ilçe için kira oranı bulunamadı"])
+            ln_r = float(np.log(r[0]))
+            log_pred += ln_r
+            base_log += ln_r
+            q = b.rent.widen(q, float(b.meta["confidence_level"]))
+            warns.append("rent_from_sale_ratio")
+
         # Güvenlik ağı: sayısal bozulma (NaN/sonsuz/0 TL ya da akıl dışı katkı) kayda ve ekrana gitmesin.
         effects = list(groups.values())
         if not (np.isfinite(log_pred) and np.isfinite(base_log) and all(np.isfinite(effects))
@@ -129,6 +141,7 @@ class Predictor:
         return {"price": round(price), "price_lower": round(price * float(np.exp(-q))),
                 "price_upper": round(price * float(np.exp(q))), "confidence_level": b.meta["confidence_level"],
                 "currency": "TRY", "tier": tier, "target_kind": target_kind, "base_price": round(base_price),
+                "listing_type": "rent" if b.rent is not None else "sale", "period": "month" if b.rent is not None else None,
                 "model": {"label": b.meta["label"], "trained_at": b.meta["trained_at"], "n_train": b.meta["n_train_total"]},
                 "contributions": contribs, "missing_fields": missing, "imputed_fields": imputed,
                 "input_snapshot": {k: (None if pd.isna(v) else v) for k, v in inp.items()}, "warnings": warns,

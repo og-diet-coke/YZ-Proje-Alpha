@@ -38,8 +38,14 @@ def auth(t):
 
 
 class StubModels:
-    def __init__(self, m): self.current = m
-    def get(self, connect=None): return self.current
+    def __init__(self, m, rent=None): self.current, self.rent = m, rent
+    def get(self, connect=None, listing_type="sale"):
+        if listing_type == "rent":
+            if self.rent is None:
+                from alpha_calc.model_store import NoModel
+                raise NoModel("kira modeli yok")
+            return self.rent
+        return self.current
 
 
 @pytest.fixture()
@@ -206,3 +212,43 @@ def test_dev_flag_ignored_on_hosting(monkeypatch):
         assert importlib.reload(api).DEV is False
     finally:
         monkeypatch.delenv("RENDER"); monkeypatch.delenv("ALPHA_DEV"); importlib.reload(api)
+
+
+# --- Kiralık: taşınmazın amacı modeli seçer ----------------------------------------------------
+def _kira_bundle(bundle):
+    import copy
+    from alpha_calc import kira
+    b = copy.copy(bundle)
+    b.meta = {**b.meta, "listing_type": "rent"}
+    b.rent = kira.build([("İzmir", 60000), ("Türkiye", 54000)], [("İzmir", 250), ("Türkiye", 225)], "2026-Q3", {3: 35})
+    return b
+
+
+def test_rent_property_uses_rent_model(client, with_db, monkeypatch, bundle):
+    import alpha_calc.db as dbm
+    eski = dbm.read_property_for_user
+    monkeypatch.setattr(dbm, "read_property_for_user", lambda c, p, u: (lambda r: r and {**r, "listing_intent": "rent"})(eski(c, p, u)))
+    monkeypatch.setitem(api._state, "models", StubModels(ActiveModel(Predictor(bundle), "mv-sale", "t"),
+                                                         ActiveModel(Predictor(_kira_bundle(bundle)), "mv-rent", "t")))
+    j = client.post("/v1/predict", json={"property_id": PROP}, headers=auth(token())).json()
+    assert j["listing_type"] == "rent" and "rent_from_sale_ratio" in j["warnings"]
+    assert with_db["write"][-1]["mv"] == "mv-rent"
+
+
+def test_rent_without_rent_model_is_503_no_model(client, with_db, monkeypatch):
+    import alpha_calc.db as dbm
+    eski = dbm.read_property_for_user
+    monkeypatch.setattr(dbm, "read_property_for_user", lambda c, p, u: (lambda r: r and {**r, "listing_intent": "rent"})(eski(c, p, u)))
+    r = client.post("/v1/predict", json={"property_id": PROP}, headers=auth(token()))
+    assert r.status_code == 503 and r.json()["detail"]["code"] == "no_model"
+    assert with_db["write"] == []
+
+
+def test_body_listing_type_rent_in_file_mode(client, monkeypatch, tmp_path, bundle):
+    assert client.post("/v1/predict", json={**BODY, "listing_type": "rent"}, headers=auth(token())).status_code == 503
+    f = tmp_path / "rent.json"; f.write_text(_kira_bundle(bundle).to_json(), encoding="utf-8")
+    monkeypatch.setenv("ALPHA_RENT_MODEL_PATH", str(f))
+    monkeypatch.setitem(api._state, "models", ModelCache())
+    j = client.post("/v1/predict", json={**BODY, "listing_type": "rent"}, headers=auth(token())).json()
+    s = client.post("/v1/predict", json=BODY, headers=auth(token())).json()
+    assert j["listing_type"] == "rent" and j["price"] < s["price"] / 100

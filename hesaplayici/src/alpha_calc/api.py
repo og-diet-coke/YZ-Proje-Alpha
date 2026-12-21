@@ -64,18 +64,23 @@ def current_user(authorization: str | None = Header(default=None)) -> dict:
     return {"sub": claims["sub"], "email": claims.get("email"), "dev": False}
 
 
-def active_model() -> ActiveModel:
+def _load_model(listing_type: str = "sale") -> ActiveModel:
     try:
-        return _state["models"].get(_state["connect"])
+        return _state["models"].get(_state["connect"], listing_type)
     except NoModel:
-        # Web için: 'model yok' ≠ 'sunucu hatası' → arayüz "veri toplanıyor" durumunu gösterir
-        raise _err(503, "no_model", "Henüz eğitilmiş model yok.")
+        # Web için: 'model yok' ≠ 'sunucu hatası' → arayüz "veri toplanıyor" / "kira modeli hazırlanıyor" gösterir
+        raise _err(503, "no_model", "Henüz eğitilmiş model yok." if listing_type == "sale"
+                   else "Kira modeli henüz yayımlanmadı.")
     except StorageError:
         raise _err(503, "model_unavailable", "Model dosyası şu an alınamıyor.")
     except Exception as e:  # DB bağlantı hatası vb.
         if type(e).__module__.startswith("psycopg"):
             raise _err(503, "db_unavailable", "Veri tabanına şu an ulaşılamıyor.")
         raise
+
+
+def active_model(listing_type: Literal["sale", "rent"] = "sale") -> ActiveModel:
+    return _load_model(listing_type)
 
 
 # --- Şemalar -----------------------------------------------------------------------------------
@@ -90,6 +95,7 @@ class PredictIn(BaseModel):
     building_age: int | None = Field(None, ge=0)
     floor: int | None = None
     target_kind: Literal["asking", "final"] = "asking"
+    listing_type: Literal["sale", "rent"] = "sale"  # property_id varsa taşınmazın amacından (attributes.listing_intent)
 
 
 FEATURES = ("district_id", "neighborhood_id", "street_id", "property_type_code",
@@ -112,13 +118,14 @@ def get_active_model(user: dict = Depends(current_user), m: ActiveModel = Depend
 
 
 @app.post("/v1/predict")
-def predict(body: PredictIn, user: dict = Depends(current_user), m: ActiveModel = Depends(active_model)) -> dict:
+def predict(body: PredictIn, user: dict = Depends(current_user)) -> dict:
     if body.property_id is None:
+        m = _load_model(body.listing_type)
         inp = body.model_dump(include=set(FEATURES))
         return {**_run(m, inp, body.target_kind), "saved": False, "reused": False, "prediction_id": None,
                 "property_id": None}
 
-    if _state["connect"] is None or m.model_version_id is None:
+    if _state["connect"] is None:
         raise _err(503, "db_not_configured", "Kayıtlı taşınmazla tahmin için veri tabanı bağlantısı gerekli.")
     if not user.get("sub"):
         raise _err(401, "unauthorized", "Kayıt için kullanıcı kimliği gerekli.")
@@ -128,6 +135,10 @@ def predict(body: PredictIn, user: dict = Depends(current_user), m: ActiveModel 
             prop = db.read_property_for_user(conn, pid, user["sub"])
             if prop is None:  # yok ya da başkasının → aynı yanıt (varlık sızdırılmaz)
                 raise _err(404, "property_not_found", "Taşınmaz bulunamadı.")
+            # Satılık mı kiralık mı: taşınmaz kaydındaki amaç belirler (gövdedeki listing_type yok sayılır).
+            m = _load_model("rent" if prop.get("listing_intent") == "rent" else "sale")
+            if m.model_version_id is None:
+                raise _err(503, "db_not_configured", "Kayıtlı taşınmazla tahmin için veri tabanı bağlantısı gerekli.")
             result = _run(m, {k: prop[k] for k in FEATURES}, body.target_kind)
             # Bilgiler ve model son tahminden beri değişmediyse sonuç birebir aynıdır → kopya kayıt açma.
             pred_id = db.find_reusable_prediction(conn, pid, user["sub"], m.model_version_id, result["input_snapshot"])

@@ -5,6 +5,7 @@ import { kayitSema } from "./kayit-sema.ts";
 import { guvenliYol } from "./guvenli-yonlendirme.ts";
 import { yanitiCoz } from "./hesaplayici-yanit.ts";
 import { formatYuzde, formatTLKisa } from "./format.ts";
+import { amacEtiketi, amacOku, ayniTurMu, kiraMi, oneriAraligi } from "./kiralik.ts";
 
 const temel = { amac: "sale", property_type_code: "apartment", province_id: "35", district_id: "470", neighborhood_id: "12345" };
 
@@ -22,10 +23,13 @@ test("taşınmaz: net > brüt reddedilir", () => {
   assert.match(r.hatalar.net_area_m2, /büyük olamaz/);
 });
 
-test("taşınmaz: alan hiç yoksa hata, mahalle zorunlu, kira reddedilir", () => {
-  const r = tasinmazDogrula({ ...temel, amac: "rent", neighborhood_id: "" });
+test("taşınmaz: alan hiç yoksa hata, mahalle zorunlu, amaç yalnızca satış/kira", () => {
+  const r = tasinmazDogrula({ ...temel, amac: "takas", neighborhood_id: "" });
   assert.ok(!r.ok);
   assert.ok(r.hatalar.gross_area_m2 && r.hatalar.neighborhood_id && r.hatalar.amac);
+  const k = tasinmazDogrula({ ...temel, amac: "rent", gross_area_m2: "90" });
+  assert.ok(k.ok);
+  assert.equal(k.veri.amac, "rent");
 });
 
 test("taşınmaz: sınır dışı değerler (yaş, kat, tam sayı)", () => {
@@ -255,4 +259,17 @@ test("arsa: özet satırı", async () => {
   const t = { title: null, gross_area_m2: 5000, net_area_m2: null, building_age: null, floor: null, building_total_floors: null,
     property_type_code: "land", attributes: { arsa_imar: "bag_bahce", arsa_tapu: "mustakil" } };
   assert.equal(ozellikOzeti(t, false), "5.000 m² arsa · Bağ / bahçe · Müstakil tapu");
+});
+
+test("kiralık: amaç okuma, kira önerisini tanıma ve aralık metni", () => {
+  assert.equal(amacOku({ listing_intent: "rent" }), "rent");
+  assert.equal(amacOku({ listing_intent: "sale" }), "sale");
+  assert.equal(amacOku(null), "sale");
+  assert.equal(amacEtiketi("rent"), "Kiralık");
+  const satis = { predicted_price: 7_980_405, price_lower: 6_300_000, price_upper: 22_520_000, warnings: ["unseen_district"] };
+  const kira = { predicted_price: 19_941, price_lower: 12_036, price_upper: 33_039, warnings: ["rent_from_sale_ratio"] };
+  assert.ok(kiraMi(kira) && !kiraMi(satis) && !kiraMi({ warnings: null }));
+  assert.equal(oneriAraligi(satis), "₺6,3 Mn – ₺22,52 Mn");
+  assert.match(oneriAraligi(kira), /^₺12\.036 – ₺33\.039 \/ ay$/);
+  assert.ok(!ayniTurMu(satis, kira) && ayniTurMu(kira, kira));
 });

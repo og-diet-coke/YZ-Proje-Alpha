@@ -15,6 +15,8 @@ import { Bildirim } from "./Alan";
  *  - Render ücretsiz katmanda servis uyuyorsa ilk istek ~1 dk sürebilir; kullanıcıya söylenir. */
 export function TahminPaneli(p: {
   propertyId: string;
+  /** Taşınmazın amacı kiraya vermek mi (başlık, düğme ve boş durum metinleri) */
+  kira?: boolean;
   otomatik: boolean;
   adlar: GorunenAdlar;
   kayitli: Tahmin | null;
@@ -70,7 +72,7 @@ export function TahminPaneli(p: {
     <section className="kart space-y-4" aria-live="polite">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Fiyat önerisi</h2>
+          <h2 className="text-lg font-semibold">{p.kira ? "Kira önerisi" : "Fiyat önerisi"}</h2>
           {p.kayitliTarih && !kaydedilmemis && (
             <p className="text-xs text-stone-500">{p.kayitliTarih} tarihli öneri</p>
           )}
@@ -81,7 +83,7 @@ export function TahminPaneli(p: {
           disabled={bekliyor}
           title={p.kayitli ? "Girdiğiniz bilgilerle güncel model üzerinden yeniden hesaplar" : undefined}
         >
-          {bekliyor ? "Hesaplanıyor…" : p.kayitli ? "Aynı bilgilerle yeniden öner" : "Fiyat önerisi al"}
+          {bekliyor ? "Hesaplanıyor…" : p.kayitli ? "Aynı bilgilerle yeniden öner" : p.kira ? "Kira önerisi al" : "Fiyat önerisi al"}
         </button>
       </div>
 
@@ -98,7 +100,7 @@ export function TahminPaneli(p: {
         </div>
       )}
 
-      {!bekliyor && hata && <SonucDurumu sonuc={hata} adlar={p.adlar} propertyId={p.propertyId} />}
+      {!bekliyor && hata && <SonucDurumu sonuc={hata} adlar={p.adlar} propertyId={p.propertyId} kira={p.kira} />}
 
       {!bekliyor && p.ayni && !hata && (
         <Bildirim tur="bilgi">
@@ -120,18 +122,27 @@ export function TahminPaneli(p: {
         </div>
       ) : (
         !bekliyor && !hata && (
-          <p className="text-sm text-stone-600">Girdiğiniz bilgilere göre bir satış fiyat aralığı hesaplamak için düğmeye basın.</p>
+          <p className="text-sm text-stone-600">
+            Girdiğiniz bilgilere göre {p.kira ? "bir aylık kira aralığı" : "bir satış fiyat aralığı"} hesaplamak için düğmeye basın.
+          </p>
         )
       )}
     </section>
   );
 }
 
-function SonucDurumu({ sonuc, adlar, propertyId }: { sonuc: TahminSonucu; adlar: GorunenAdlar; propertyId: string }) {
+function SonucDurumu({ sonuc, adlar, propertyId, kira }: { sonuc: TahminSonucu; adlar: GorunenAdlar; propertyId: string; kira?: boolean }) {
   switch (sonuc.durum) {
     case "tamam":
       return <TahminGorunumu t={sonuc.tahmin} adlar={adlar} />;
     case "veri_toplaniyor":
+      if (kira)
+        return (
+          <Bildirim tur="bilgi">
+            Kira önerisi modeli henüz yayımlanmadı. Yayımlandığında bu sayfadan kira önerisi alabilirsiniz; satış fiyatı önerisi
+            için <Link href={`/tasinmaz/${propertyId}/duzenle`} className="underline">amacı &quot;Satmak&quot; olarak değiştirebilirsiniz</Link>.
+          </Bildirim>
+        );
       return <Bildirim tur="bilgi">Hesaplayıcı için henüz yayımlanmış bir model yok; veriler toplanıyor. Lütfen daha sonra tekrar deneyin.</Bildirim>;
     case "uyaniyor":
       return <Bildirim tur="uyari">Hesaplayıcı şu an uyanıyor. Birkaç saniye sonra düğmeye tekrar basın.</Bildirim>;

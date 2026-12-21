@@ -1,13 +1,9 @@
 import Link from "next/link";
-import { formatTarih, formatTLKisa, formatYuzde } from "@/lib/format";
+import { formatTarih, formatYuzde } from "@/lib/format";
 import { degisimYuzdesi } from "@/lib/tahmin-kaydi";
+import { ayniTurMu, kiraMi, oneriAraligi } from "@/lib/kiralik";
 import type { TahminSatiri } from "@/lib/veri";
 
-/** "1,2 Mn – 3,4 Mn" (aralık yoksa tek değer). */
-export const oneriAraligi = (p: Pick<TahminSatiri, "predicted_price" | "price_lower" | "price_upper">) =>
-  p.price_lower !== null && p.price_upper !== null
-    ? `${formatTLKisa(p.price_lower)} – ${formatTLKisa(p.price_upper)}`
-    : formatTLKisa(p.predicted_price);
 
 /** Bir taşınmazın öneri geçmişi (yeniden eskiye). Her satır tıklanınca o önerinin ayrıntısı gösterilir.
  *  Satırda bir önceki öneriye göre orta değer değişimi ve fiyat modelinin değişip değişmediği yazar. */
@@ -24,7 +20,8 @@ export function OneriGecmisi({
       <ol className="space-y-1.5 text-sm">
         {gecmis.map((p, i) => {
           const onceki = gecmis[i + 1];
-          const degisim = onceki ? degisimYuzdesi(onceki.predicted_price, p.predicted_price) : null;
+          const karsilastirilir = onceki !== undefined && ayniTurMu(onceki, p);
+          const degisim = onceki && karsilastirilir ? degisimYuzdesi(onceki.predicted_price, p.predicted_price) : null;
           const modelDegisti = onceki !== undefined && onceki.model_version_id !== p.model_version_id;
           const seciliMi = p.id === seciliId;
           return (
@@ -51,7 +48,9 @@ export function OneriGecmisi({
                     </span>
                   )}
                 </div>
-                {modelDegisti && <p className="mt-0.5 text-[11px] text-stone-500">Fiyat modeli güncellendi</p>}
+                {onceki && !karsilastirilir ? (
+                  <p className="mt-0.5 text-[11px] text-stone-500">{kiraMi(p) ? "Satılıktan kiralığa geçildi" : "Kiralıktan satılığa geçildi"}</p>
+                ) : modelDegisti && <p className="mt-0.5 text-[11px] text-stone-500">Fiyat modeli güncellendi</p>}
               </Link>
             </li>
           );
