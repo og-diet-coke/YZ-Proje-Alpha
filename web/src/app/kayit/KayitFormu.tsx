@@ -14,7 +14,13 @@ export function KayitFormu() {
     return (
       <div className="kart space-y-3">
         <Bildirim tur="basari">{durum.mesaj}</Bildirim>
-        <p className="text-sm text-stone-600">E-posta gelmediyse istenmeyen (spam) klasörünü kontrol edin.</p>
+        <p className="text-sm text-stone-600">E-posta birkaç dakika içinde gelmezse önce istenmeyen (spam) klasörünü kontrol edin.</p>
+        {/* Supabase, zaten kayıtlı bir adrese güvenlik gereği hata vermeden "başarılı" döner ve e-posta göndermez.
+            Hesabın var olup olmadığını burada söylemiyoruz (e-posta tahmin etmeyi önler); yalnızca yol gösteriyoruz. */}
+        <p className="text-sm text-stone-600">
+          Hâlâ gelmediyse bu adresle daha önce hesap açılmış olabilir: giriş yapmayı deneyin, şifrenizi hatırlamıyorsanız{" "}
+          <Link href="/sifremi-unuttum" className="underline">şifrenizi sıfırlayın</Link>.
+        </p>
         <Link href="/giris" className="dugme-ikincil">Giriş sayfasına git</Link>
       </div>
     );
