@@ -210,8 +210,9 @@ araç, **Sonuç** aracın döndürdüğü sonuç.
   "Hesabımı sil" düğmesi için gerekli. İşlev yalnızca çağıranın kendi hesabını (`auth.uid()`) siler.
 - **Sızdırılmış şifre koruması kapalı:** HaveIBeenPwned denetimi Supabase'in ücretsiz planında açılamıyor (panelden denendi,
   2026-12-24). Yerine **robot doğrulaması (CAPTCHA, Cloudflare Turnstile)** eklendi: kayıt, giriş ve şifre sıfırlama
-  formlarında; otomatik şifre deneme ve sahte kayıtları zorlaştırır. Kod hazır; site anahtarı Vercel'e, gizli anahtar
-  Supabase'e girilince etkinleşir.
+  formlarında; otomatik şifre deneme ve sahte kayıtları zorlaştırır. **Canlıda etkin** (2026-12-24, kullanıcı denedi).
+  Herkese açık site anahtarı Vercel'de düz yapılandırma değişkeni olarak duruyor (`NEXT_PUBLIC_` değerleri zaten tarayıcıya
+  gider; Cloudflare anahtarı yalnızca kayıtlı alan adında kabul eder). Gizli anahtar yalnızca Supabase'de.
 - **Hız sınırı:** hesaplayıcıda ayrı bir hız sınırı yok. Yalnızca giriş yapmış kullanıcı çağırabiliyor ve Supabase Auth'un kendi
   sınırları var; ücretsiz Render örneği tek ve küçük. Gerçek kullanıma geçilirse eklenmeli.
 
