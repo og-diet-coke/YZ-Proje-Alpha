@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Katki, Tahmin } from "@/lib/hesaplayici-types";
 import { UYARI_METNI, dusukGuven } from "@/lib/hesaplayici-types";
 import { formatTL, formatTLIsaretli, formatTLKisa, formatYuzde, formatSayi } from "@/lib/format";
@@ -30,6 +31,9 @@ export function TahminGorunumu({ t, adlar = {} }: { t: Tahmin; adlar?: GorunenAd
         <p className="mt-2 text-sm text-stone-700">
           Orta değer: <strong>{formatTL(t.price)}{kira ? " / ay" : ""}</strong>
           <span className="text-stone-500"> · Benzer evlerin yaklaşık %{Math.round(t.confidence_level * 100)}'i bu aralıkta</span>
+        </p>
+        <p className="mt-1 text-xs">
+          <Link href={`/doviz?tl=${Math.round(t.price)}`} className="text-marka-700 underline">Döviz karşılığına bak →</Link>
         </p>
         {dusuk && (
           <p className="mt-2 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Düşük güven</p>
