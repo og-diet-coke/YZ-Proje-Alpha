@@ -144,3 +144,42 @@ karar notlarından derlendi. Ayrıntılar: [`docs/genel/kilavuz.md`](docs/genel/
 | Tarih | Önerim | Ajanın uyarısı | Karar |
 |---|---|---|---|
 | 2026-12-15 | Modeli emlak sitelerinden ve sosyal medyadan ilan kazıyarak ya da bot ile rastgele ilan açarak beslemek | Sitelerin kullanım koşulları, KVKK ve sahte verinin modeli bozması | Kazıma ve bot **yok**; resmî açık veri (TCMB EVDS) ile il düzeyi kalibrasyon |
+
+## Ajan izleme: çok adımlı bir görevin kaydı
+
+**Görev (2026-12-24, Claude Code'a verdiğim istem):** ders uygulamalarını "prosedür gereği" yapmak: ayrı dalda yeni özellik
+ve önizleme adresi, bilerek bozuk commit ve `git revert`, ücretsiz API ile veri uygulaması, README bölümleri, güvenlik
+kontrol listesi, `main`'e birleştirme.
+
+Aşağıdaki adımlar oturum dökümünden çıkarıldı (saatler UTC). **Düşün** ajanın o adımdaki gerekçesi, **Araç** kullandığı
+araç, **Sonuç** aracın döndürdüğü sonuç.
+
+| # | Düşün | Araç | Sonuç |
+|---|---|---|---|
+| 1 | Önce bekleyen kiralık belgeleri `main`'e alınmalı; sonra README'nin ve kararların mevcut hâli okunmalı | `Bash`: `git merge --ff-only`, `git push`, `cat README.md`, `grep` | `main` = 5e0087a; 47 commit; README yalnızca klasör tablosundan oluşuyor |
+| 2 | "Reddettiğim adımlar" için gerçek kayıt gerekir, tahmin yazılmamalı | `Bash`: oturum dökümünde kullanıcı mesajlarını ve reddedilen araç çağrılarını arama | 90 kullanıcı mesajı; araç düzeyinde reddedilen çağrı yok → kararlar konuşmadan derlenmeli |
+| 3 | İş beş parçaya ayrılmalı, ilerleme izlenmeli | `TaskCreate` ×5 | Görevler: döviz dalı, geri alma, README, güvenlik, birleştirme |
+| 4 | Anahtarsız, güvenilir bir API: ECB kurlarını veren Frankfurter. Tarayıcı yerine sunucu üzerinden çağrılmalı (önbellek, zaman aşımı, doğrulama) | `Bash`: `git checkout -b claude/doviz-karsiligi`; `doviz.ts` ve testleri yazma | Testler 28/28 → commit afe1b52 |
+| 5 | API ucu 8 sn zaman aşımı ve 1 saat önbellekle; hata olursa anlaşılır bir 502 | `Bash`: `route.ts`, commit | 70e6b81; derleme anında önbelleğe hata yazılmasın diye uç dinamik yapıldı |
+| 6 | Bileşen üç durumu göstermeli: yükleniyor (iskelet), hata (tekrar dene), hazır | `Bash`: `DovizCevirici.tsx`, sayfa; biçimlendirme yardımcıları | Testler 29/29 → 1c9ba0a, d2d471d |
+| 7 | Öneri ekranından ve alt bilgiden sayfaya bağlantı verilmeli | `Bash`: bağlantılar; `next build`; yerelde `curl /api/doviz` | 9b78b96; yerelde dış ağ kapalı olduğu için `502 {"hata":"Kur servisine ulaşılamadı."}`: hata yolu doğrulandı |
+| 8 | Üç durum telefonda nasıl görünüyor? | `Bash`: Playwright (iPhone boyutu, API yanıtı taklit edilerek); `Read` ile görüntüleri inceleme | Yatay taşma 0 px; üç görüntü `docs/img/` |
+| 9 | Dal GitHub'a gönderilince Vercel önizleme üretir; adres README'ye girmeli | `Bash`: `git push`; `gh api …/commits/9b78b96/statuses` | "Deployment has completed" |
+| 10 | Önizlemede gerçek API çalışıyor mu? | `Vercel`: `list_deployments`, `list_deployment_aliases`, `web_fetch_vercel_url` | `200 {"tarih":"2026-12-24","kurlar":{"USD":0.019379,…}}` |
+| 11 | Geri alma pratiği: derlemeyi bozan küçük, anlaşılır bir değişiklik seçilmeli | `Bash`: `yanitiCoz` → `yanitCoz`; `tsc`; commit 558c091; push; durum | `tsc` hatası; Vercel önizlemesi **"Deployment has failed"** |
+| 12 | `git revert` ile geçmişi silmeden geri almak | `Bash`: `git revert --no-edit HEAD -q` | **Hata:** `revert` `-q` seçeneğini tanımadı. Zincirdeki `--amend` yerel commit'i değiştirdi |
+| 13 | Uzak dala bir şey gitmedi; yerel dal uzak dala sıfırlanıp revert doğru komutla yinelenmeli | `Bash`: `git reset --hard origin/claude/doviz-karsiligi`; `git revert --no-edit HEAD`; testler | 4efc2ac; testler 29/29; önizleme yeniden "completed" |
+| 14 | Geçmişin ekran görüntüsü: GitHub sayfası | `Bash`: Playwright ile GitHub commit sayfası | Stil dosyalarının adresi ağ izninde değil, sayfa stilsiz çıktı → `git log --graph` çıktısı görüntüye çevrildi |
+| 15 | README bölümleri yazılıp dal `--no-ff` ile birleştirilmeli (dal geçmişte görünsün) | `Bash`: commit 4c30001, 9ea7d63; `git merge --no-ff`; push | 1206b9f `main`'de |
+| 16 | Güvenlik kontrol listesi | `Bash`: geçmişte sır deseni araması, `npm audit`, `pip-audit`; `Supabase`: `get_advisors`, RLS sorgusu; `Vercel`: canlı sayfa | Sır yok; açık bağımlılık yok; tüm tablolarda RLS; **eksikler:** güvenlik başlıkları, canlıda açık API belgeleri, sınırsız bir metin alanı |
+| 17 | Eksikleri düzeltip test etmek | `Bash`: `next.config.ts` başlıkları; FastAPI `docs_url=None` (yalnızca canlıda); `max_length=32`; testler | 30ebbfc, f3aafe5; testler 96/96 |
+| 18 | *(Oturum burada kesildi.)* Kalınan yer bilinmiyordu: tekrar yapmak yerine durum çıkarılmalı | `Bash`: `git log --graph`, `git status`, görev listesi, oturum dökümü | Döviz, geri alma ve güvenlik işlerinin bittiği, README'nin eksik kaldığı görüldü; iş oradan sürdü |
+| 19 | Önceki commit'ler yeniden doğrulanmalı | `Bash`: testler, `tsc`, `next build`, GitHub durumu; `Render`: `list_deploys`; `Vercel`: canlı `/api/doviz` | 96 + 29 test; Vercel ve Render f3aafe5 ile yayında; yanıtta güvenlik başlıkları var |
+| 20 | Kalan README bölümleri, ayrı ve küçük commit'lerle | `Bash`: README düzenleme, commit | Proje önerisi, reddedilen adımlar, bu kayıt, etik ve güvenlik |
+
+**Gözlemler**
+- Ajan iki hata yaptı ve ikisini de kendisi yakaladı:
+  - 12. adımda yanlış bir `git` seçeneği kullandı.
+  - README'nin ilk taslağında konuşmada geçmeyen bir "reddedilen adım" satırı vardı.
+- Gönderilmemiş yerel commit'i düzeltti; uzak geçmişi hiç yeniden yazmadı.
+- Tahmin ettiğini değil gördüğünü raporladı. Örnekler: yerelde API'ye ulaşılamaması, GitHub görüntüsünün stilsiz çıkması, oturumun kesilmesi.
