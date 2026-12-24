@@ -30,7 +30,12 @@ export function TahminGorunumu({ t, adlar = {} }: { t: Tahmin; adlar?: GorunenAd
         </p>
         <p className="mt-2 text-sm text-stone-700">
           Orta değer: <strong>{formatTL(t.price)}{kira ? " / ay" : ""}</strong>
-          <span className="text-stone-500"> · Benzer evlerin yaklaşık %{Math.round(t.confidence_level * 100)}'i bu aralıkta</span>
+          <span className="text-stone-500">
+            {/* Satışta kapsama oranı ilanlarla ölçüldü; kirada kiralık ilan olmadığından ölçülemedi. */}
+            {kira
+              ? ` · Aralık %${Math.round(t.confidence_level * 100)} güven düzeyiyle hesaplandı; gerçek kiralarla henüz doğrulanmadı`
+              : ` · Benzer evlerin yaklaşık %${Math.round(t.confidence_level * 100)}'i bu aralıkta`}
+          </span>
         </p>
         <p className="mt-1 text-xs">
           <Link href={`/doviz?tl=${Math.round(t.price)}`} className="text-marka-700 underline">Döviz karşılığına bak →</Link>
@@ -52,9 +57,13 @@ export function TahminGorunumu({ t, adlar = {} }: { t: Tahmin; adlar?: GorunenAd
         <div>
           <h3 className="font-semibold">{kira ? "Kirayı ne etkiledi?" : "Fiyatı ne etkiledi?"}</h3>
           <p className="mb-3 text-sm text-stone-500">
-            {kira ? "Başlangıç noktası, bölgedeki tipik bir evin aylık kirası: " : "Başlangıç noktası, bölgedeki tipik bir evin fiyatı: "}
+            {/* Baz değer modelin İzmir eğitim verisindeki tipik evdir; il farkı "Konum" satırındadır. */}
+            {kira
+              ? "Başlangıç noktası, modelin eğitildiği İzmir verisindeki tipik bir evin aylık kirası: "
+              : "Başlangıç noktası, modelin eğitildiği İzmir verisindeki tipik bir evin fiyatı: "}
             <strong>{formatTL(t.base_price)}{kira ? " / ay" : ""}</strong>. Her satır bu {kira ? "kirayı" : "fiyatı"} yukarı ya da
             aşağı çeken etkiyi gösterir.
+            {t.warnings.includes("regional_price_level") && " İzmir ile bu il arasındaki fiyat düzeyi farkı “Konum” satırındadır."}
           </p>
           <ul className="space-y-2">
             {katkilar.map((c) => (
