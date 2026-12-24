@@ -19,6 +19,47 @@ veriye dayalı **satış fiyatı** ve **aylık kira** aralığı öneren web uyg
 | [`docs/web/`](docs/web/) | Web tasarımcısı rolü: kararlar, ilk sürüm kapsamı, diğer rollere istekler |
 | [`docs/genel/`](docs/genel/) | **Buradan başlayın:** üst kılavuz ([`kilavuz.md`](docs/genel/kilavuz.md)), proje bağlamı ve roller, genel talimatlar ve özet |
 
+## Proje önerisi
+
+**Alpha Emlak:** evini satmak ya da kiraya vermek isteyen kişiye "kaça koymalıyım?" sorusunun veriye dayalı cevabını,
+bir aralık ve gerekçesiyle veren web uygulaması.
+
+**Kim için?**
+- **Birincil:** Türkiye'de evini satmak ya da kiraya vermek isteyen bireysel ev sahipleri. Bugün fiyatı çoğunlukla komşunun
+  söylediğine ya da birkaç ilana bakarak "tahminle" koyuyorlar; fazla yüksek fiyat ilanı bekletiyor, düşük fiyat zarar ettiriyor.
+- **İkincil:** emlak danışmanları. Ev sahibiyle konuşurken tutarlı ve açıklanabilir bir başlangıç fiyatı isterler.
+
+**Ne yapacak?**
+- Kayıt, giriş, şifre yenileme; KVKK aydınlatması ve isteğe bağlı model eğitimi izni.
+- Taşınmaz kaydı: il → ilçe → mahalle (resmî liste), tür (daire, müstakil, villa, arsa…), brüt/net alan, bina yaşı, kat.
+  Bilinmeyen alanlar boş bırakılabilir.
+- **Satış fiyatı aralığı** ve **aylık kira aralığı**: orta değer, alt ve üst sınır, güven düzeyi.
+- **Neyin etkilediği:** alan, konum, yaş, kat ve türün fiyata katkısı (TL ve %).
+- **Dürüst uyarılar:** veri az olduğunda, bölge tanınmadığında ya da değer tahmin edildiğinde aralık genişler ve bu açıkça söylenir.
+- Öneri geçmişi, bilgileri düzenleyip yeniden öneri alma, döviz karşılığı, görünüm seçenekleri, hesap silme, geri bildirim.
+- Telefonda rahat kullanılır.
+
+**Ne yapmayacak?**
+- **Resmî ekspertiz/değerleme değildir**; kredi, tapu ya da vergi işleminde kullanılamaz. Ekranda bu yazar.
+- İlan yayımlamaz, alıcı ile satıcıyı eşleştirmez; mesajlaşma ve ödeme yoktur.
+- Başka sitelerden **ilan kazımaz**, bot ile sahte ilan üretmez.
+- Kullanıcının taşınmaz bilgisini açık izni olmadan modele eğitim verisi olarak almaz. Bilgileri satmaz, paylaşmaz.
+- Arsa için fiyat önerisi vermez (kayıt yapılabilir, öneri henüz yok).
+
+**Hangi veri?**
+
+| Veri | Ne için | Kaynak ve lisans |
+|---|---|---|
+| İzmir 2024 satılık konut ilanları (5.841 satır) | Satış modelinin eğitimi | Kaggle "Izmir-House-Prices", MIT ([`KAYNAK.md`](veritabani/veri/ilan/KAYNAK.md)) |
+| TCMB Konut Fiyat Endeksi (İzmir) | 2024 fiyatlarını bugünün düzeyine taşıma | TCMB |
+| TCMB EVDS konut birim fiyatları ve birim kiraları (il/bölge, 2026-Q3) | İzmir dışı illerde fiyat düzeyi; kira/fiyat oranı | TCMB EVDS, kaynak gösterilerek |
+| 81 il · 973 ilçe · 73.299 mahalle/köy | Konum seçici | PTT posta kodu listesi → `turkey-neighbourhoods`, MIT ([`KAYNAK.md`](veritabani/veri/konum/KAYNAK.md)) |
+| Avrupa Merkez Bankası günlük kurları | Döviz karşılığı | Frankfurter API, anahtarsız |
+| Kullanıcının girdiği taşınmaz bilgileri | Öneri hesaplama ve geçmiş | Kullanıcı; RLS ile yalnızca sahibi görür |
+
+**Başarı ölçütü:** satış modelinin ayrılmış test verisinde orta değer hatası ve aralığın gerçek fiyatı kapsama oranı
+(model kartları `model_metrics` tablosunda). Arkadaşlarla yapılan canlı denemelerden gelen geri bildirimler uygulama içindeki anketle toplanır.
+
 ## Dal pratiği: "Döviz karşılığı" özelliği
 
 Yeni özellik ayrı bir dalda geliştirildi, Vercel önizlemesinde denendi, sonra `main`'e birleştirildi.
