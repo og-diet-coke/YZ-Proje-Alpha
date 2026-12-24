@@ -3,7 +3,7 @@ import { DOVIZ_KAYNAK_URL, kaynakYanitiniCoz } from "@/lib/doviz";
 
 /** TL → USD/EUR/GBP kurları. Tarayıcı doğrudan dış API'ye gitmez: yanıt burada doğrulanır ve
  *  1 saat önbelleklenir → dış servise en fazla saatte bir istek gider (herkese açık uç kötüye kullanılamaz). */
-export const revalidate = 3600;
+export const dynamic = "force-dynamic"; // yanıt fetch önbelleğinden gelir; derleme anında üretilip hata önbelleğe alınmasın
 
 export async function GET() {
   try {
