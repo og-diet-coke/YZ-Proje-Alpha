@@ -183,3 +183,62 @@ araç, **Sonuç** aracın döndürdüğü sonuç.
   - README'nin ilk taslağında konuşmada geçmeyen bir "reddedilen adım" satırı vardı.
 - Gönderilmemiş yerel commit'i düzeltti; uzak geçmişi hiç yeniden yazmadı.
 - Tahmin ettiğini değil gördüğünü raporladı. Örnekler: yerelde API'ye ulaşılamaması, GitHub görüntüsünün stilsiz çıkması, oturumun kesilmesi.
+
+## Etik ve güvenlik
+
+### Güvenlik kontrol listesi (uygulandı: 2026-12-24)
+
+| # | Kontrol | Nasıl denetlendi | Sonuç |
+|---|---|---|---|
+| 1 | Depoda ve **tüm git geçmişinde** gizli anahtar yok | Bütün commit'lerde sır desenleri arandı: Supabase gizli anahtarı, JWT, şifreli bağlantı dizesi, özel anahtar, GitHub/AWS anahtarları, proje kimliği, kişisel e-posta | ✅ Yalnızca testlerdeki uydurma `sb_secret_abc` |
+| 2 | `.env` dosyaları depoda değil | `.gitignore` ve `git ls-files` | ✅ Yalnızca `.env.example` (değersiz şablonlar) |
+| 3 | Gizli (`service_role`) anahtar tarayıcıya gitmiyor | `web/src` taraması | ✅ Web yalnızca herkese açık anahtarı kullanıyor; gizli anahtar yalnızca hesaplayıcı servisinde ve Render ortam değişkeninde |
+| 4 | Her tabloda satır düzeyi güvenlik (RLS) | Supabase'de sorgu | ✅ 16/16 tablo; ev sahibi yalnızca kendi taşınmaz ve önerilerini görür |
+| 5 | Supabase güvenlik uyarıları | Supabase Advisors | ⚠️ İki uyarı, aşağıda |
+| 6 | Bağımlılık açıkları | `npm audit` (web), `pip-audit` (hesaplayıcı) | ✅ 0 bilinen açık |
+| 7 | API kimlik doğrulaması | Testler: imzasız, süresi geçmiş ya da yanlış rollü JWT reddedilir; ayar eksikse servis kapalı kalır | ✅ |
+| 8 | Girdi doğrulama | Web'de `zod` şeması, hesaplayıcıda `pydantic`, DB'de tetikleyici sınırları (aynı kurallar üç katmanda) | ✅ **Düzeltildi:** tür kodu alanına uzunluk sınırı (f3aafe5) |
+| 9 | Tarayıcı güvenlik başlıkları | Canlı yanıt başlıkları | ✅ **Düzeltildi:** çerçeveleme yasağı, MIME koklama yasağı, referrer ve izin politikaları (30ebbfc); HSTS Vercel'den |
+| 10 | Canlıda gereksiz yüzey | Hesaplayıcının `/docs`, `/openapi.json` sayfaları | ✅ **Düzeltildi:** canlıda kapalı, yerelde açık (f3aafe5) |
+| 11 | Geliştirici kısayolu canlıda kapalı | `ALPHA_DEV` barındırmada kendiliğinden yok sayılır | ✅ |
+| 12 | Hata mesajları iç bilgi sızdırmıyor | Web hata sayfası ve API hata yanıtları | ✅ Kullanıcıya Türkçe ve genel mesaj; ayrıntı yalnızca sunucu günlüğünde |
+| 13 | Şifre yenileme güvenli | Yeni şifreden sonra tüm cihazlarda çıkış, yeniden giriş | ✅ |
+| 14 | Dış API kötüye kullanımı | `/api/doviz` sunucuda 1 saat önbellek | ✅ Dış servise saatte en fazla bir istek |
+
+**Açık kalanlar (bilinçli olarak)**
+- **`delete_own_account` uyarısı:** `SECURITY DEFINER` işlevini giriş yapmış kullanıcı çalıştırabiliyor. Bu **bilerek** böyle:
+  "Hesabımı sil" düğmesi için gerekli. İşlev yalnızca çağıranın kendi hesabını (`auth.uid()`) siler.
+- **Sızdırılmış şifre koruması kapalı:** HaveIBeenPwned denetimi. Supabase panelinde *Authentication* ayarlarından açılmalı.
+  Ücretsiz planda sunulmuyorsa açılamaz; bu teyit edilmedi.
+- **Hız sınırı:** hesaplayıcıda ayrı bir hız sınırı yok. Yalnızca giriş yapmış kullanıcı çağırabiliyor ve Supabase Auth'un kendi
+  sınırları var; ücretsiz Render örneği tek ve küçük. Gerçek kullanıma geçilirse eklenmeli.
+
+### Yapay zekâ kullanımı
+- Kodun, testlerin ve belgelerin büyük bölümü **Claude Code** (Anthropic) ile yazıldı. Ne yaptığı ve neyi reddettiğim yukarıda.
+- Commit'lerin sonunda `Co-Authored-By: Claude` satırı var; hangi değişikliğin ajanla yapıldığı geçmişten görülebilir.
+- Uygulamanın kendisi fiyat önerisini **bir dil modeliyle değil**, açıklanabilir bir istatistik modelle hesaplar: `log(fiyat)`
+  üzerinde Huber-ridge regresyon. Her önerinin hangi özellikten ne kadar etkilendiği ekranda gösterilir.
+
+### Etik ilkeler
+- **Tahmin, karar değil.** Her öneri bir aralık ve güven düzeyiyle verilir; "ekspertiz raporu yerine geçmez" uyarısı ekranda.
+  Veri azsa ya da bölge tanınmıyorsa aralık genişler ve "düşük güven" yazar.
+- **Bölgesel önyargıya karşı açıklık.** Model yalnızca İzmir ilanlarıyla eğitildi. Diğer illerde fiyat düzeyi TCMB il
+  ortalamasına göre ayarlanıyor ve bu kullanıcıya söyleniyor. Kira önerisi kiralık ilan verisinden değil, satış tahmini ×
+  TCMB kira/fiyat oranından geliyor; bu da açıkça yazıyor.
+- **Veri kaynakları açık ve lisanslı:** Kaggle verisi MIT, konum verisi PTT kaynaklı MIT, TCMB kaynak gösterilerek. Başka
+  sitelerden ilan **kazınmadı**, sahte ilan **üretilmedi**. Uzak veri tabanına sentetik veri yazılmadı.
+- **KVKK:**
+  - Aydınlatma metni var.
+  - Model eğitimi için ayrı ve isteğe bağlı izin alınıyor.
+  - Kapı ya da daire numarası istenmiyor.
+  - "Hesabımı sil" bütün taşınmaz ve önerileri de siliyor.
+  - Geri bildirimleri yalnızca yönetici okuyabiliyor.
+  - Veri sorumlusunun adı ve e-postası koda değil ortam değişkenine yazılıyor.
+- **Herkese açık depo:** anahtar, proje kimliği ve kişisel bilgi commit'lenmiyor. Kontrol listesinin 1. maddesi bunu tüm geçmişte denetliyor.
+
+## Teslim
+
+- **Canlı adres (sunumda telefonda açılacak):** https://alpha-emlak.vercel.app
+- **GitHub deposu:** https://github.com/og-diet-coke/YZ-Proje-Alpha
+- **Denemek için:** kayıt ol → "Taşınmaz ekle" → satmak ya da kiraya vermek → öneriyi gör → "Döviz karşılığına bak".
+  İlk öneri 30–60 sn sürebilir; ücretsiz sunucu uykudan uyanıyor.
