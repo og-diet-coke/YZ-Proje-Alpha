@@ -57,6 +57,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Link href="/kvkk" className="underline hover:text-stone-700">Kişisel verilerin korunması</Link>
           {" · "}
           <Link href="/gorunum" className="underline hover:text-stone-700">Görünüm</Link>
+          {" · "}
+          <Link href="/doviz" className="underline hover:text-stone-700">Döviz karşılığı</Link>
           {kullanici && (
             <>
               {" · "}
