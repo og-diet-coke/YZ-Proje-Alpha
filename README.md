@@ -104,3 +104,43 @@ Bir TL tutarının (ör. önerilen ev fiyatının) dolar, euro ve sterlin karş�
    **"Deployment has completed"**. Bozuk commit yalnızca önizleme dalındaydı; canlı site hiç etkilenmedi.
 
 ![git log: bozuk commit ve geri alması](docs/img/git-gecmisi-revert.png)
+
+## Ajanın yaptığı ve benim reddettiğim adımlar
+
+Bu projede kodlama ajanı olarak **Claude Code** (Anthropic) kullanıldı. Liste, konuşma kayıtlarından ve `docs/` altındaki
+karar notlarından derlendi. Ayrıntılar: [`docs/genel/kilavuz.md`](docs/genel/kilavuz.md) ve rollerin `konusma-ozeti.md` dosyaları.
+
+**Ajanın yaptıkları**
+- Üç rolün kodunu, testlerini ve belgelerini yazdı:
+  - Supabase migration'ları (RLS, tetikleyiciler, RPC'ler).
+  - Python/FastAPI hesaplayıcı (model, kalibrasyon, kira oranı, JWT doğrulaması).
+  - Next.js arayüzü (formlar, öneri ekranı, temalar, döviz sayfası).
+- Testleri ve derlemeyi her değişiklikten sonra çalıştırdı. Bu bir örnek değil, çalışma kuralıydı.
+- Veri tabanında yalnızca salt-okunur sorgular ya da geri alınan işlemler kullandı; uzak veri tabanına sentetik veri yazmadı.
+- Vercel ve Render dağıtımlarının durumunu kontrol etti.
+- Her yayında bana elle yapmam gereken adımları yazdı: anahtar gerektiren TCMB betikleri ve model yayımlama.
+
+**Benim yaptıklarım**
+- Bütün ürün kararları: kapsam, barındırma, veri kaynakları, sıralama.
+- Hesap ve anahtar işlemleri: Supabase, Render, Vercel, Gmail SMTP, TCMB EVDS anahtarı.
+- Yerel betikleri çalıştırıp modelleri yayımlamak.
+- Canlı denemeler ve arkadaşlardan geri bildirim toplamak.
+- `main`'e her birleştirmeye onay vermek: ajan `main`'e yalnızca ben "birleştir" dediğimde gönderdi.
+
+**Ajanın önerip benim reddettiğim ya da değiştirttiğim adımlar**
+
+| Tarih | Ajanın önerdiği / yaptığı | Kararım | Sonuç |
+|---|---|---|---|
+| 2026-12-08 | Hesaplayıcıyı Google Cloud Run'a kurmak (karşılaştırmadan sonra birlikte seçtik; ajan Dockerfile ve bütçe korumasını hazırladı) | Google 1.500 TL ön ödeme isteyince **reddettim** | Render ücretsiz katmanı; soğuk başlangıç için bekleme ekranı ve uyanık tutma görevi |
+| 2026-12-03 | İlk sürümde satış ve kiralığın birlikte yapılması seçeneği | **Yalnızca satışı** seçtim, kiralığı erteledim | Kiralık 2026-12-21'de TCMB kira/fiyat oranıyla eklendi |
+| 2026-12-14 | Şifre yenilenince kullanıcının doğrudan oturum açmış olması | **Kabul etmedim** (güvenlik) | Yeni şifreden sonra tüm cihazlarda çıkış ve giriş sayfasına yönlendirme |
+| 2026-12-14 | E-posta şablonlarında ve sitede "ders projesi (alpha sürüm)" ifadesi | **Kaldırttım** | Metinler sadeleşti; "ekspertiz yerine geçmez" uyarısı korundu |
+| 2026-12-15 | Geri bildirimleri benim elle kopyalayıp aktarmam | **Kabul etmedim**, Supabase'den okumasını istedim | Salt-okunur okuma; `user_id` kullanılmıyor, serbest metindeki kişisel bilgi özetlere girmiyor |
+| 2026-12-16 | İlk formda 250 yaşında bina ya da 1 m²'lik daire girilebiliyordu | **Kabul etmedim** (arkadaş geri bildirimi) | Gerçekçi sınırlar; DB, web ve hesaplayıcıda aynı kurallar |
+| 2026-12-16 | "Piksel haber" temasında Silkscreen yazı tipi | Türkçe harfler (İ, Ğ, Ş) bozuk çıkınca **reddettim** | Tiny5'e geçildi; yazı tiplerinin Türkçe kapsamı dosyadan doğrulanıyor |
+
+**Benim önerip ajanın uyarısıyla vazgeçtiğim adımlar**
+
+| Tarih | Önerim | Ajanın uyarısı | Karar |
+|---|---|---|---|
+| 2026-12-15 | Modeli emlak sitelerinden ve sosyal medyadan ilan kazıyarak ya da bot ile rastgele ilan açarak beslemek | Sitelerin kullanım koşulları, KVKK ve sahte verinin modeli bozması | Kazıma ve bot **yok**; resmî açık veri (TCMB EVDS) ile il düzeyi kalibrasyon |
