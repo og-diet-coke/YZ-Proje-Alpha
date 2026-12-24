@@ -208,8 +208,10 @@ araç, **Sonuç** aracın döndürdüğü sonuç.
 **Açık kalanlar (bilinçli olarak)**
 - **`delete_own_account` uyarısı:** `SECURITY DEFINER` işlevini giriş yapmış kullanıcı çalıştırabiliyor. Bu **bilerek** böyle:
   "Hesabımı sil" düğmesi için gerekli. İşlev yalnızca çağıranın kendi hesabını (`auth.uid()`) siler.
-- **Sızdırılmış şifre koruması kapalı:** HaveIBeenPwned denetimi. Supabase panelinde *Authentication* ayarlarından açılmalı.
-  Ücretsiz planda sunulmuyorsa açılamaz; bu teyit edilmedi.
+- **Sızdırılmış şifre koruması kapalı:** HaveIBeenPwned denetimi Supabase'in ücretsiz planında açılamıyor (panelden denendi,
+  2026-12-24). Yerine **robot doğrulaması (CAPTCHA, Cloudflare Turnstile)** eklendi: kayıt, giriş ve şifre sıfırlama
+  formlarında; otomatik şifre deneme ve sahte kayıtları zorlaştırır. Kod hazır; site anahtarı Vercel'e, gizli anahtar
+  Supabase'e girilince etkinleşir.
 - **Hız sınırı:** hesaplayıcıda ayrı bir hız sınırı yok. Yalnızca giriş yapmış kullanıcı çağırabiliyor ve Supabase Auth'un kendi
   sınırları var; ücretsiz Render örneği tek ve küçük. Gerçek kullanıma geçilirse eklenmeli.
 

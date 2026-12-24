@@ -57,7 +57,9 @@ export default function Kvkk() {
 
       <Bolum baslik="5. Aktarım">
         Hizmet, bulut altyapı sağlayıcıları üzerinde çalışır: veri tabanı ve kimlik doğrulama (Supabase), web sitesinin
-        barındırılması (Vercel), fiyat hesaplama servisi (Render) ve e-posta gönderimi için kullanılan e-posta servisi. Bu
+        barındırılması (Vercel), fiyat hesaplama servisi (Render), e-posta gönderimi için kullanılan e-posta servisi ve kayıt,
+        giriş ve şifre yenileme formlarındaki robot doğrulaması (Cloudflare Turnstile; tarayıcı ve bağlantı bilgilerinizi
+        yalnızca otomatik saldırıları ayırt etmek için işler). Bu
         sağlayıcıların sunucuları yurt dışında bulunabilir; aktarım KVKK md. 8 ve md. 9 çerçevesinde, yalnızca hizmetin
         sunulması için gerekli ölçüde yapılır. Verileriniz pazarlama amacıyla üçüncü kişilerle paylaşılmaz veya satılmaz.
       </Bolum>
