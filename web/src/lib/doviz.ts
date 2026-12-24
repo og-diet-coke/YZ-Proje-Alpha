@@ -52,3 +52,9 @@ const dovizBicim = new Map<ParaBirimi, Intl.NumberFormat>(
   PARA_BIRIMLERI.map((p) => [p, new Intl.NumberFormat("tr-TR", { style: "currency", currency: p, maximumFractionDigits: 0 })]),
 );
 export const formatDoviz = (v: number, p: ParaBirimi) => dovizBicim.get(p)!.format(v);
+const kurBicim = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** 35.7142 → "₺35,71" */
+export const formatKur = (tl: number) => kurBicim.format(tl);
+const gunBicim = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: "UTC" });
+/** "2026-12-23" → "23 Aralık 2026" */
+export const formatGun = (iso: string) => gunBicim.format(new Date(`${iso}T00:00:00Z`));

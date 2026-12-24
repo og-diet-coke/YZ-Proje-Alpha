@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatDoviz, kaynakYanitiniCoz, tlKarsiligi, tutarOku, yanitiCoz } from "./doviz.ts";
+import { formatDoviz, formatGun, formatKur, kaynakYanitiniCoz, tlKarsiligi, tutarOku, yanitiCoz } from "./doviz.ts";
 
 const ornek = { amount: 1, base: "TRY", date: "2026-12-23", rates: { USD: 0.028, EUR: 0.025, GBP: 0.021 } };
 
@@ -28,4 +28,9 @@ test("döviz: Türkçe tutar yazımı", () => {
 test("döviz: çevrim ve biçim", () => {
   assert.ok(Math.abs(tlKarsiligi(0.028) - 35.714) < 0.001);
   assert.equal(formatDoviz(1234567, "USD").replace(/\s/g, " "), "$1.234.567");
+});
+
+test("döviz: kur ve tarih biçimi", () => {
+  assert.equal(formatKur(35.7142).replace(/\s/g, " "), "₺35,71");
+  assert.equal(formatGun("2026-12-23"), "23 Aralık 2026");
 });
