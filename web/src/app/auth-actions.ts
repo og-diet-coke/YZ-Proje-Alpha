@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { girisSema, hatalariTopla, kayitSema, sifremiUnuttumSema, sifreYenileSema } from "@/lib/kayit-sema";
 import { KVKK_SURUM } from "@/lib/kvkk";
+import { captchaJetonu } from "@/lib/captcha";
 import { YENILEME_CEREZI } from "@/lib/sifre-yenileme";
 
 async function yenilemeIsaretiniSil() {
@@ -26,6 +27,8 @@ function authHatasi(kod: string | undefined, mesaj: string): string {
   if (kod === "email_address_not_authorized" || m.includes("not authorized"))
     return "Doğrulama e-postası gönderilemedi (sistemin e-posta ayarı henüz tamamlanmadı). Lütfen daha sonra tekrar deneyin.";
   if (kod === "same_password") return "Yeni şifre eskisiyle aynı olamaz.";
+  if (kod === "captcha_failed" || m.includes("captcha"))
+    return "Robot doğrulaması tamamlanamadı. Kutucuğun onaylanmasını bekleyip tekrar deneyin.";
   if (kod === "over_email_send_rate_limit" || kod === "over_request_rate_limit" || m.includes("rate limit"))
     return "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin.";
   return "İşlem şu an tamamlanamadı. Lütfen tekrar deneyin.";
@@ -47,7 +50,7 @@ export async function girisYap(_: FormDurumu, fd: FormData): Promise<FormDurumu>
   const degerler = { email: String(fd.get("email") ?? "") };
   if (!r.success) return { hatalar: hatalariTopla(r.error.issues), degerler };
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(r.data);
+  const { error } = await supabase.auth.signInWithPassword({ ...r.data, options: { captchaToken: captchaJetonu(fd) } });
   if (error) return { mesaj: authHatasi(error.code, error.message), degerler };
   await yenilemeIsaretiniSil();
   redirect(guvenliYol(fd.get("sonra")));
@@ -75,6 +78,7 @@ export async function kayitOl(_: FormDurumu, fd: FormData): Promise<FormDurumu> 
         model_egitimi_izni: model_izni === "on" ? { surum: KVKK_SURUM, zaman: new Date().toISOString() } : null,
       },
       emailRedirectTo: `${await siteAdresi()}/auth/confirm?sonra=/panel`,
+      captchaToken: captchaJetonu(fd),
     },
   });
   if (error) return { mesaj: authHatasi(error.code, error.message), degerler };
@@ -100,8 +104,9 @@ export async function sifreSifirlamaIste(_: FormDurumu, fd: FormData): Promise<F
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(r.data.email, {
     redirectTo: `${await siteAdresi()}/auth/confirm?sonra=/sifre-yenile`,
+    captchaToken: captchaJetonu(fd),
   });
-  if (error && (error.code === "over_email_send_rate_limit" || error.code === "email_address_not_authorized"))
+  if (error && (error.code === "over_email_send_rate_limit" || error.code === "email_address_not_authorized" || error.code === "captcha_failed"))
     return { mesaj: authHatasi(error.code, error.message), degerler };
   return {
     tamam: true,

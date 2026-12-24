@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { sifreSifirlamaIste, type FormDurumu } from "../auth-actions";
 import { Alan, Bildirim } from "@/components/Alan";
+import { Captcha } from "@/components/Captcha";
 
 export default function SifremiUnuttum() {
   const [durum, eylem, bekliyor] = useActionState<FormDurumu, FormData>(sifreSifirlamaIste, {});
@@ -25,6 +26,7 @@ export default function SifremiUnuttum() {
           <Alan ad="email" etiket="E-posta" hata={h.email}>
             <input id="email" name="email" type="email" autoComplete="email" required className="girdi" defaultValue={durum.degerler?.email} />
           </Alan>
+          <Captcha sifirla={durum} />
           <button className="dugme w-full" disabled={bekliyor}>{bekliyor ? "Gönderiliyor…" : "Bağlantı gönder"}</button>
           <p className="text-center text-sm"><Link href="/giris" className="text-marka-700 hover:underline">Girişe dön</Link></p>
         </form>

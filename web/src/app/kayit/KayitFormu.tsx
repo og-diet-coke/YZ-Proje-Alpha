@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { kayitOl, type FormDurumu } from "../auth-actions";
 import { Alan, Bildirim } from "@/components/Alan";
 import { SifreGirdisi } from "@/components/SifreGirdisi";
+import { Captcha } from "@/components/Captcha";
 
 export function KayitFormu() {
   const [durum, eylem, bekliyor] = useActionState<FormDurumu, FormData>(kayitOl, {});
@@ -60,6 +61,7 @@ export function KayitFormu() {
           </span>
         </label>
       </div>
+      <Captcha sifirla={durum} />
       <button className="dugme w-full" disabled={bekliyor}>{bekliyor ? "Kaydediliyor…" : "Kayıt ol"}</button>
       <p className="text-center text-sm text-stone-600">
         Zaten hesabınız var mı? <Link href="/giris" className="font-medium text-marka-700 hover:underline">Giriş yapın</Link>

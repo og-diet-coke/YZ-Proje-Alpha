@@ -273,3 +273,13 @@ test("kiralık: amaç okuma, kira önerisini tanıma ve aralık metni", () => {
   assert.match(oneriAraligi(kira), /^₺12\.036 – ₺33\.039 \/ ay$/);
   assert.ok(!ayniTurMu(satis, kira) && ayniTurMu(kira, kira));
 });
+
+test("captcha jetonu: yoksa ya da boşsa gönderilmez", async () => {
+  const { captchaJetonu, CAPTCHA_ALANI } = await import("./captcha.ts");
+  const fd = new FormData();
+  assert.equal(captchaJetonu(fd), undefined);
+  fd.set(CAPTCHA_ALANI, "   ");
+  assert.equal(captchaJetonu(fd), undefined);
+  fd.set(CAPTCHA_ALANI, " jeton-123 ");
+  assert.equal(captchaJetonu(fd), "jeton-123");
+});
