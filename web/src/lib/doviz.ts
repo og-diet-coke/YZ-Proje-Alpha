@@ -30,7 +30,7 @@ export function kaynakYanitiniCoz(json: unknown): DovizYaniti | null {
 }
 
 /** Web API yanıtını tarayıcı tarafında doğrular. */
-export function yanitCoz(json: unknown): DovizYaniti | null {
+export function yanitiCoz(json: unknown): DovizYaniti | null {
   const r = z
     .object({ tarih: z.string(), kurlar: z.object({ USD: pozitif, EUR: pozitif, GBP: pozitif }) })
     .safeParse(json);
