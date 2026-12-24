@@ -34,7 +34,10 @@ if not ON_HOSTED:
 DEV = os.getenv("ALPHA_DEV") == "1" and not ON_HOSTED  # canlıda geliştirici kısayolu ASLA açılmaz
 DEV_USER_ID = os.getenv("ALPHA_DEV_USER_ID")           # DEV'de kayıt denemek için gerçek bir profiles.id (UUID)
 
-app = FastAPI(title="YZ Proje Alpha — Hesaplayıcı", version=__version__)
+# Canlıda etkileşimli API belgeleri (/docs, /redoc, /openapi.json) kapalı: sözleşme depoda belgeli,
+# saldırgana uç listesini hazır sunmaya gerek yok (güvenlik kontrol listesi, 2026-12-24).
+_belge = {} if not ON_HOSTED else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+app = FastAPI(title="YZ Proje Alpha — Hesaplayıcı", version=__version__, **_belge)
 _origins = [o.strip() for o in os.getenv("ALPHA_CORS_ORIGINS", "").split(",") if o.strip()]
 if _origins:  # tarayıcıdan doğrudan çağrı için web adres(ler)i; '*' kullanılmaz
     app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST"],
@@ -89,7 +92,7 @@ class PredictIn(BaseModel):
     district_id: int | None = None        # property_id yoksa zorunlu
     neighborhood_id: int | None = None
     street_id: int | None = None          # v1 modelde kullanılmıyor
-    property_type_code: str | None = None
+    property_type_code: str | None = Field(None, max_length=32)
     gross_area_m2: float | None = Field(None, gt=0)
     net_area_m2: float | None = Field(None, gt=0)
     building_age: int | None = Field(None, ge=0)

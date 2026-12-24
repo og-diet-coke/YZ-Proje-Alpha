@@ -252,3 +252,28 @@ def test_body_listing_type_rent_in_file_mode(client, monkeypatch, tmp_path, bund
     j = client.post("/v1/predict", json={**BODY, "listing_type": "rent"}, headers=auth(token())).json()
     s = client.post("/v1/predict", json=BODY, headers=auth(token())).json()
     assert j["listing_type"] == "rent" and j["price"] < s["price"] / 100
+
+
+def test_barindirmada_api_belgeleri_kapali(monkeypatch):
+    import importlib
+    import alpha_calc.api as api_mod
+    monkeypatch.setenv("RENDER", "true")
+    try:
+        m = importlib.reload(api_mod)
+        from fastapi.testclient import TestClient
+        c = TestClient(m.app)
+        assert c.get("/docs").status_code == 404
+        assert c.get("/openapi.json").status_code == 404
+    finally:
+        monkeypatch.delenv("RENDER")
+        importlib.reload(api_mod)
+
+
+def test_tur_kodu_uzunluk_siniri():
+    from alpha_calc.api import PredictIn
+    import pydantic
+    try:
+        PredictIn(district_id=1, property_type_code="x" * 33)
+    except pydantic.ValidationError:
+        return
+    raise AssertionError("33 karakterlik tür kodu kabul edildi")
