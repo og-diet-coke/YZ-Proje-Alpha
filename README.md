@@ -244,4 +244,4 @@ araç, **Sonuç** aracın döndürdüğü sonuç.
 - **Canlı adres (sunumda telefonda açılacak):** https://alpha-emlak.vercel.app
 - **GitHub deposu:** https://github.com/og-diet-coke/YZ-Proje-Alpha
 - **Denemek için:** kayıt ol → "Taşınmaz ekle" → satmak ya da kiraya vermek → öneriyi gör → "Döviz karşılığına bak".
-  İlk öneri 30–60 sn sürebilir; ücretsiz sunucu uykudan uyanıyor.
+  İlk öneri 30–60 sn sürebilir.
