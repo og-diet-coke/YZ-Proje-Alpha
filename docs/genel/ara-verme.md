@@ -60,4 +60,6 @@ Bu belge, ara süresince hiçbir hizmetin para ya da kredi harcamaması için ya
 - Envanter: Vercel (Hobby), Supabase (Free), Render (Free, tek servis) planları araçlarla okundu; kodda yapay zekâ API'si
   arandı; Claude zamanlanmış görevleri listelendi.
 - `hesaplayici-uyanik.yml`: zamanlama yorum satırına alındı, elle çalıştırma korundu.
-- README başına ara notu; GitHub depo açıklamasına "ara verildi" ibaresi.
+- README ve genel kılavuzun başına ara notu.
+- **Kullanıcıda kalan:** GitHub depo açıklamasına ara ibaresi (*Settings → General → Description*; bu oturumdan depo ayarlarına
+  yazılamadı). Önerilen metin: `⏸️ Ara verildi (hiatus, 2027-01) — Yapay Zekaya Giriş dersi projesi: ev sahiplerine satış ve aylık kira fiyat aralığı öneren web uygulaması (alpha)`
