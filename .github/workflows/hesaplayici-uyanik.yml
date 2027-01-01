@@ -7,10 +7,12 @@
 # Not: herkese açık depolarda zamanlanmış iş akışları, depoda 60 gün hiç değişiklik olmazsa GitHub tarafından durdurulur.
 name: Hesaplayıcı uyanık tutma
 
+# ⏸️ DONDURULDU (2027-01-01, proje ara verdi): zamanlama kapalı; Render'ın ücretsiz saatleri ve Actions dakikaları
+# harcanmasın. Yeniden açmak için aşağıdaki iki satırın başındaki "# " işaretini kaldırın (bkz. docs/genel/ara-verme.md).
 on:
-  schedule:
-    - cron: "4-59/10 * * * *" # saat başı yoğunluğundan kaçınmak için :04, :14, ...
-  workflow_dispatch: {} # Actions sekmesinden elle de çalıştırılabilir
+  # schedule:
+  #   - cron: "4-59/10 * * * *" # saat başı yoğunluğundan kaçınmak için :04, :14, ...
+  workflow_dispatch: {} # Actions sekmesinden elle çalıştırılabilir
 
 permissions: {} # depoya hiçbir yetki gerekmez
 
