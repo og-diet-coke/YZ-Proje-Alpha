@@ -24,8 +24,8 @@ Bu belge, ara süresince hiçbir hizmetin para ya da kredi harcamaması için ya
 ## 2. Bilinen açık konu
 
 - **Hesaplayıcı 2026-12-31 10:49 UTC'den beri yanıt vermiyor.** Render günlüğünde uygulama o saatte kapanmış ve sonrasında hiç istek
-  kaydı yok. Uyanık tutma iş akışının `/health` denemeleri o tarihten beri başarısız (58 başarısız, 12 başarılı). Servis
-  askıda değil; neden **belirlenemedi** (bu ortamdan Render adresine erişilemedi). Geri dönüşte ilk iş olarak bakın (bölüm 4, adım 2).
+  kaydı yok. Uyanık tutma iş akışının `/health` denemeleri o tarihten beri başarısız (58 başarısız, 12 başarılı). Servis o sırada
+  askıda değildi (2027-01-01'de ara için askıya alındı); neden **belirlenemedi** (bu ortamdan Render adresine erişilemedi). Geri dönüşte ilk iş olarak bakın (bölüm 4, adım 2).
   Bu sürede sitede fiyat önerisi yerine "Hesaplayıcıya şu an ulaşılamıyor" uyarısı çıkar (varsayıldı: kod yolundan; canlıda
   denenmedi). Giriş, kayıt, taşınmaz kaydı, geçmiş öneriler ve döviz sayfası Hesaplayıcıya bağlı değildir.
 
