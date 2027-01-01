@@ -8,7 +8,7 @@ Bu belge, ara süresince hiçbir hizmetin para ya da kredi harcamaması için ya
 | Hizmet | Ne için | Plan | Para çıkarır mı? | Ara süresince durum |
 |---|---|---|---|---|
 | **Vercel** (ekip "BUÜ") | Web sitesi (`alpha-emlak.vercel.app`) | Hobby (ücretsiz) | Hayır, kart tanımlı değil | Açık; ziyaret yoksa kaynak harcamaz |
-| **Render** (`alpha-hesaplayici`) | Fiyat hesaplama servisi | Free | Hayır | Uyanık tutma kapatıldı → istek gelmezse uyur, ücretsiz saat harcamaz |
+| **Render** (`alpha-hesaplayici`) | Fiyat hesaplama servisi | Free | Hayır | **Askıya alındı** (2027-01-01, kullanıcı onayıyla); ayarlar, ortam değişkenleri ve anahtarlar korunuyor |
 | **GitHub Actions** (`hesaplayici-uyanik.yml`) | Render'ı 10 dk'da bir uyandırma | Herkese açık depo, ücretsiz | Hayır | **Donduruldu:** zamanlama kapalı, yalnızca elle çalıştırılabilir |
 | **Supabase** (kuruluş "BUÜ AI") | Veri tabanı, giriş, model dosyaları | Free | Hayır | Açık; 7 gün etkinlik olmazsa Supabase **kendiliğinden duraklatır** (aşağıya bakın) |
 | **Cloudflare Turnstile** | Robot doğrulaması | Ücretsiz | Hayır | Açık; yalnızca form açılınca çalışır |
@@ -46,8 +46,8 @@ Bu belge, ara süresince hiçbir hizmetin para ya da kredi harcamaması için ya
 ## 4. Geri dönüş (yeniden açma) sırası
 
 1. **Supabase:** panelde proje duraklatılmışsa *Resume project* (birkaç dakika sürer). Proje sağlıklı olmadan giriş çalışmaz.
-2. **Render:** `alpha-hesaplayici` servisinin *Events* ve *Logs* sekmelerine bakın (bölüm 2). Askıdaysa *Resume*, değilse
-   *Manual Deploy → Deploy latest commit*. Sonra tarayıcıda `https://alpha-hesaplayici.onrender.com/health` → `{"status":"ok", …}`.
+2. **Render:** `alpha-hesaplayici` servisinde *Resume Service* (ara için askıya alındı). Açılmazsa *Events* ve *Logs*
+   sekmelerine bakın (bölüm 2) ve *Manual Deploy → Deploy latest commit*. Sonra tarayıcıda `https://alpha-hesaplayici.onrender.com/health` → `{"status":"ok", …}`.
 3. **Uyanık tutma (isteğe bağlı):** `.github/workflows/hesaplayici-uyanik.yml` dosyasında `schedule:` ve `cron:` satırlarının
    başındaki `# ` işaretini kaldırıp commit edin. GitHub, herkese açık depoda 60 gün değişiklik olmazsa zamanlanmış iş akışlarını
    ayrıca kendisi durdurur; o durumda *Actions → iş akışı → Enable workflow*.
@@ -60,6 +60,7 @@ Bu belge, ara süresince hiçbir hizmetin para ya da kredi harcamaması için ya
 - Envanter: Vercel (Hobby), Supabase (Free), Render (Free, tek servis) planları araçlarla okundu; kodda yapay zekâ API'si
   arandı; Claude zamanlanmış görevleri listelendi.
 - `hesaplayici-uyanik.yml`: zamanlama yorum satırına alındı, elle çalıştırma korundu.
+- Render `alpha-hesaplayici` servisi askıya alındı (geri alınabilir; `resume_service` ya da paneldeki *Resume Service*).
 - README ve genel kılavuzun başına ara notu.
 - **Kullanıcıda kalan:** GitHub depo açıklamasına ara ibaresi (*Settings → General → Description*; bu oturumdan depo ayarlarına
   yazılamadı). Önerilen metin: `⏸️ Ara verildi (hiatus, 2027-01) — Yapay Zekaya Giriş dersi projesi: ev sahiplerine satış ve aylık kira fiyat aralığı öneren web uygulaması (alpha)`
