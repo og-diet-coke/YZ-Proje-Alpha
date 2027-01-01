@@ -1,5 +1,7 @@
 # YZ Proje Alpha — Genel Kılavuz
 
+> **⏸️ Ara verildi (2027-01-01):** bkz. [`ara-verme.md`](ara-verme.md) — dondurulan işler ve geri dönüş sırası.
+
 Bu belge, projeye yeni katılan veya geri dönen **her rol** için başlangıç noktasıdır: projenin ne olduğu, parçaların nasıl bağlandığı, şu an nerede olunduğu ve nereden devam edileceği. Ayrıntı için ilgili rolün kendi belgelerine gidilir.
 
 Tarih: 2026-12-03 · Kaynak: genel bağlam konuşması · Durum bilgileri, depodaki belgelerin 2026-12-02 tarihli hâline dayanır.

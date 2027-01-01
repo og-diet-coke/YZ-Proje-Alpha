@@ -1,4 +1,10 @@
 # YZ-Proje-Alpha
+
+> [!NOTE]
+> **⏸️ Proje ara verdi (hiatus), 2027-01-01.** Ders teslimi tamamlandı; geliştirmeye ileride devam edilecek. Bu sürede yeni
+> özellik eklenmiyor, sorunlara yanıt gecikebilir. Para ya da kredi harcayabilecek düzenli işler donduruldu. Canlı sitede fiyat
+> önerisi servisi şu an yanıt vermiyor. Ayrıntılar ve yeniden açma adımları: [`docs/genel/ara-verme.md`](docs/genel/ara-verme.md).
+
 Yapay Zekaya Giriş Dersi Projesinin tek geliştiricili alpha versiyonu: ev sahiplerine, evlerinin bilgilerine göre
 veriye dayalı **satış fiyatı** ve **aylık kira** aralığı öneren web uygulaması (Alpha Emlak).
 
